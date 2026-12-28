@@ -1,0 +1,4074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAT &amp; EMBER — Specialty Coffee Roastery</title>
+  <meta name="description" content="OAT & EMBER specialty coffee roastery. Small-batch single-origin beans roasted to order, poured in spirals at 93°C, 9 bar, 28 seconds." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233B2719'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23C9A27E' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23F2ECE4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --linen: #F2ECE4;
+      --linen-dim: #D9CEC1;
+      --taupe: #C8B8A9;
+      --caramel: #C9A27E;
+      --mocha: #8B5E3C;
+      --ink: #2F2219;
+      --head: #3B2719;
+      --splash-dark: #1C130E;
+      --splash-deep: #1F150F;
+      --surface: #FAF6F0;
+      --border: rgba(47, 34, 25, 0.12);
+      --border-strong: rgba(47, 34, 25, 0.24);
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-condensed: 'Anton', Impact, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+      --nav-h: 76px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      background: var(--linen);
+      color: var(--ink);
+      font-family: var(--font-body);
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: var(--linen);
+      color: var(--ink);
+      overflow-x: clip;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    img, canvas, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* ==================== SPLASH SCREEN ==================== */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      pointer-events: all;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #splash.is-done {
+      display: none;
+      pointer-events: none;
+    }
+
+    #splashCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ==================== NAVBAR & STREAM OVERLAY ==================== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(20px, 4vw, 56px);
+      transition: background 0.35s var(--ease-out), border-color 0.35s var(--ease-out), backdrop-filter 0.35s var(--ease-out);
+      border-bottom: 1px solid transparent;
+    }
+
+    .nav.is-scrolled {
+      background: rgba(242, 236, 228, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom-color: rgba(47, 34, 25, 0.08);
+    }
+
+    .nav-brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.05rem, 1.45vw, 1.3rem);
+      letter-spacing: 0.06em;
+      color: var(--head);
+      white-space: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.6vw, 38px);
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink);
+      opacity: 0.78;
+      position: relative;
+      padding: 6px 0;
+      transition: opacity 0.25s ease, color 0.25s ease;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background: var(--mocha);
+      transform: scaleX(0);
+      transform-origin: right center;
+      transition: transform 0.32s var(--ease-out);
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      opacity: 1;
+      color: var(--head);
+    }
+
+    .nav-links a:hover::after,
+    .nav-links a:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cart-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 34, 25, 0.2);
+      background: rgba(250, 246, 240, 0.72);
+      backdrop-filter: blur(8px);
+      color: var(--head);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s var(--ease-out);
+    }
+
+    .cart-trigger:hover {
+      background: var(--head);
+      color: var(--linen);
+      border-color: var(--head);
+      transform: translateY(-1px);
+    }
+
+    .cart-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--mocha);
+      color: var(--linen);
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s var(--ease-out), background 0.25s ease;
+    }
+
+    .cart-trigger:hover .cart-badge {
+      background: var(--caramel);
+      color: var(--ink);
+    }
+
+    .cart-badge.bump {
+      transform: scale(1.28);
+    }
+
+    .nav-menu-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 34, 25, 0.2);
+      background: rgba(250, 246, 240, 0.72);
+      align-items: center;
+      justify-content: center;
+      color: var(--head);
+    }
+
+    /* Stream canvas sits strictly above the navbar (z-index: 21) */
+    #streamCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 112px;
+      z-index: 21;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Mobile navigation overlay */
+    .mobile-nav {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(242, 236, 228, 0.98);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 32px;
+      gap: 22px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-12px);
+      transition: opacity 0.32s var(--ease-out), transform 0.32s var(--ease-out);
+    }
+
+    .mobile-nav.is-open {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    .mobile-nav-close {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      color: var(--head);
+    }
+
+    .mobile-nav a {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 2.2rem;
+      color: var(--head);
+      letter-spacing: -0.02em;
+    }
+
+    /* ==================== SECTION 1: SCROLL-SCRUBBED FILM ==================== */
+    #hero-track {
+      position: relative;
+      height: 460vh;
+      background: var(--linen);
+    }
+
+    .hero-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 72% 62% at 50% 48%, rgba(250, 245, 238, 0.9) 0%, rgba(242, 236, 228, 0.96) 56%, rgba(217, 206, 193, 0.65) 100%);
+    }
+
+    /* Oversized brand backdrop layered behind the pouring stream */
+    .hero-brand-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-wordmark-bg {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3.4rem, 11.4vw, 12.2rem);
+      letter-spacing: 0.14em;
+      line-height: 0.95;
+      color: rgba(59, 39, 25, 0.055);
+      white-space: nowrap;
+      transform: translateY(-22vh);
+      will-change: transform, opacity;
+    }
+
+    .hero-crema-outline {
+      font-family: var(--font-condensed);
+      font-weight: 400;
+      font-size: clamp(7.5rem, 26vw, 25rem);
+      letter-spacing: 0.06em;
+      line-height: 0.85;
+      color: transparent;
+      -webkit-text-stroke: 1.6px rgba(59, 39, 25, 0.15);
+      text-transform: uppercase;
+      position: relative;
+      transform: translateY(4vh);
+      will-change: transform, opacity;
+    }
+
+    /* Subtle intentional light-sweep sheen across the editorial hero */
+    .hero-sheen {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(
+        112deg,
+        transparent 32%,
+        rgba(255, 248, 238, 0.34) 48%,
+        rgba(201, 162, 126, 0.08) 54%,
+        transparent 68%
+      );
+      background-size: 240% 100%;
+      animation: heroSheen 9.5s ease-in-out infinite;
+    }
+
+    @keyframes heroSheen {
+      0%, 100% { background-position: 120% 0; opacity: 0.35; }
+      50% { background-position: -40% 0; opacity: 0.72; }
+    }
+
+    /* Full-bleed WebGL keyed video canvas */
+    #filmCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* 3D spoke text canvas (Anton 400 tags flying from vortex) */
+    #ribCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 14;
+      pointer-events: none;
+    }
+
+    /* Editorial Headline Copy */
+    .hero-copy {
+      position: absolute;
+      left: clamp(24px, 5vw, 72px);
+      bottom: clamp(44px, 9vh, 96px);
+      z-index: 12;
+      max-width: 560px;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3rem, 7.2vw, 6.8rem);
+      line-height: 0.91;
+      letter-spacing: -0.03em;
+      color: var(--head);
+    }
+
+    .hero-spec {
+      margin-top: 18px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: clamp(0.74rem, 1.05vw, 0.92rem);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .hero-scroll-cue {
+      position: absolute;
+      right: clamp(24px, 5vw, 64px);
+      bottom: clamp(36px, 7vh, 72px);
+      z-index: 13;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .hero-scroll-cue span {
+      writing-mode: vertical-rl;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .hero-scroll-line {
+      width: 1px;
+      height: 46px;
+      background: linear-gradient(to bottom, var(--mocha), transparent);
+      transform-origin: top center;
+      animation: scrollPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.45; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Dive & Circle Reveal mask into Section 2 */
+    #diveReveal {
+      position: absolute;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, var(--linen) 0%, #EFE8DF 60%, var(--linen-dim) 100%);
+      clip-path: circle(0% at 50% 50%);
+      will-change: clip-path, opacity;
+      opacity: 0;
+    }
+
+    #pourVideo {
+      position: fixed;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+      top: -9999px;
+      left: -9999px;
+    }
+
+    /* ==================== SECTION 2: 3D RING CAROUSEL ==================== */
+    #carousel-section {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 44%, #F8F3EC 0%, var(--linen) 58%, #E4D9CB 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(var(--nav-h) + 18px) 0 42px;
+      user-select: none;
+    }
+
+    .carousel-header {
+      position: relative;
+      z-index: 8;
+      text-align: center;
+      padding: 0 24px;
+      pointer-events: none;
+    }
+
+    .carousel-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .carousel-stage {
+      position: relative;
+      width: 100%;
+      height: clamp(460px, 65vh, 650px);
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .carousel-stage:active {
+      cursor: grabbing;
+    }
+
+    #carouselCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    /* Subtle roasted bean crops from pour still framing the linen stage */
+    .stage-beans {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .stage-bean {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.22;
+      filter: blur(0.4px) saturate(0.85);
+      mix-blend-mode: multiply;
+      background-repeat: no-repeat;
+      transition: transform 0.8s var(--ease-out);
+    }
+
+    /* Curved SVG textPath label over the active bag */
+    .orbit-label-svg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -52%);
+      width: min(860px, 94vw);
+      height: auto;
+      z-index: 4;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .orbit-label-svg text {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: 0.34em;
+      fill: var(--mocha);
+      text-transform: uppercase;
+      opacity: 0.82;
+    }
+
+    /* Left/Right subtle navigation zones & buttons */
+    .carousel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 7;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 39, 25, 0.16);
+      background: rgba(242, 236, 228, 0.72);
+      backdrop-filter: blur(8px);
+      color: var(--head);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s ease, color 0.25s ease, transform 0.25s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .carousel-arrow:hover {
+      background: var(--head);
+      color: var(--linen);
+      border-color: var(--head);
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .carousel-arrow.prev { left: clamp(16px, 3vw, 44px); }
+    .carousel-arrow.next { right: clamp(16px, 3vw, 44px); }
+
+    /* Active bag details + CTAs + pager dots */
+    .carousel-footer {
+      position: relative;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 24px;
+      gap: 14px;
+    }
+
+    .active-origin-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 82px;
+      transition: opacity 0.28s ease, transform 0.28s var(--ease-out);
+    }
+
+    .active-origin-meta.is-switching {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .active-origin-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2rem, 4.2vw, 3.35rem);
+      line-height: 1.02;
+      color: var(--head);
+      letter-spacing: -0.025em;
+    }
+
+    .active-origin-notes {
+      font-size: clamp(0.86rem, 1.15vw, 0.98rem);
+      color: var(--ink);
+      opacity: 0.76;
+      max-width: 520px;
+    }
+
+    .active-origin-price {
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .carousel-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: var(--head);
+      color: var(--linen);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: background 0.28s ease, transform 0.24s var(--ease-out), box-shadow 0.28s ease;
+      box-shadow: 0 10px 26px rgba(59, 39, 25, 0.16);
+    }
+
+    .btn-primary:hover {
+      background: var(--mocha);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(59, 39, 25, 0.22);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 39, 25, 0.26);
+      background: rgba(250, 246, 240, 0.75);
+      color: var(--head);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s var(--ease-out);
+    }
+
+    .btn-secondary:hover {
+      background: var(--head);
+      color: var(--linen);
+      border-color: var(--head);
+      transform: translateY(-2px);
+    }
+
+    .pager-dots {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .pager-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(59, 39, 25, 0.22);
+      transition: width 0.35s var(--ease-out), background 0.25s ease;
+      padding: 0;
+    }
+
+    .pager-dot[aria-selected="true"] {
+      width: 30px;
+      background: var(--head);
+    }
+
+    .pager-dot:hover {
+      background: var(--mocha);
+    }
+
+    /* ==================== SHARED EDITORIAL SECTIONS ==================== */
+    .section {
+      padding: clamp(72px, 10vw, 132px) clamp(20px, 5vw, 72px);
+      position: relative;
+    }
+
+    .section-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .section-eyebrow {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--mocha);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      color: var(--head);
+    }
+
+    .section-lead {
+      margin-top: 16px;
+      font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+      color: var(--ink);
+      opacity: 0.78;
+      max-width: 560px;
+      line-height: 1.65;
+    }
+
+    /* ==================== PROCESS SECTION ==================== */
+    #process {
+      background: var(--linen);
+      border-top: 1px solid var(--border);
+    }
+
+    .process-grid {
+      margin-top: clamp(36px, 5vw, 60px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(20px, 3vw, 36px);
+    }
+
+    .process-card {
+      padding: clamp(24px, 3vw, 36px);
+      border-top: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.3s ease;
+    }
+
+    .process-card:hover {
+      border-top-color: var(--mocha);
+    }
+
+    .process-num {
+      font-family: var(--font-condensed);
+      font-size: 1.4rem;
+      letter-spacing: 0.08em;
+      color: var(--caramel);
+    }
+
+    .process-card h3 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.45rem;
+      color: var(--head);
+      line-height: 1.15;
+    }
+
+    .process-card p {
+      font-size: 0.94rem;
+      color: var(--ink);
+      opacity: 0.76;
+      line-height: 1.65;
+    }
+
+    /* ==================== PRODUCTS / COFFEE MENU SECTION ==================== */
+    #products {
+      background: linear-gradient(180deg, #EFE8DF 0%, var(--linen) 100%);
+      border-top: 1px solid var(--border);
+    }
+
+    .catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(32px, 4.5vw, 52px);
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-tab {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: transparent;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .filter-tab:hover {
+      border-color: var(--head);
+      color: var(--head);
+    }
+
+    .filter-tab.is-active {
+      background: var(--head);
+      border-color: var(--head);
+      color: var(--linen);
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(20px, 2.4vw, 30px);
+    }
+
+    .product-card {
+      background: rgba(250, 246, 240, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.32s var(--ease-out), box-shadow 0.32s var(--ease-out), border-color 0.32s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(139, 94, 60, 0.35);
+      box-shadow: 0 20px 44px rgba(47, 34, 25, 0.08);
+    }
+
+    .product-card.is-highlighted {
+      border-color: var(--mocha);
+      box-shadow: 0 0 0 2px rgba(139, 94, 60, 0.18), 0 20px 44px rgba(47, 34, 25, 0.1);
+    }
+
+    .product-visual {
+      position: relative;
+      height: 188px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #F8F3EC 0%, var(--linen-dim) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .product-bag-art {
+      width: 112px;
+      height: 152px;
+      border-radius: 10px 10px 14px 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 10px;
+      color: var(--linen);
+      box-shadow:
+        0 18px 28px rgba(47, 34, 25, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.35s var(--ease-out);
+    }
+
+    .product-card:hover .product-bag-art {
+      transform: translateY(-4px) rotate(-1.2deg);
+    }
+
+    .product-bag-art::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: rgba(0, 0, 0, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px 10px 0 0;
+    }
+
+    .bag-brand-mini {
+      font-family: var(--font-display);
+      font-size: 0.52rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.82;
+      margin-top: 8px;
+    }
+
+    .bag-label-box {
+      background: var(--linen);
+      color: var(--head);
+      border-radius: 5px;
+      padding: 8px 7px;
+      text-align: left;
+    }
+
+    .bag-label-box strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      line-height: 1.05;
+    }
+
+    .bag-label-box span {
+      display: block;
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mocha);
+      margin-top: 3px;
+    }
+
+    .bag-foot-mini {
+      font-size: 0.52rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.78;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .product-cat-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mocha);
+      background: rgba(242, 236, 228, 0.86);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 34, 25, 0.1);
+    }
+
+    .product-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .product-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--head);
+      line-height: 1.08;
+    }
+
+    .product-origin-sub {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mocha);
+      margin-top: 4px;
+    }
+
+    .product-price {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.38rem;
+      color: var(--head);
+      white-space: nowrap;
+    }
+
+    .product-notes {
+      font-size: 0.9rem;
+      color: var(--ink);
+      opacity: 0.78;
+      line-height: 1.5;
+    }
+
+    /* Roast level indicator */
+    .roast-meter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .roast-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .roast-bars {
+      display: flex;
+      gap: 4px;
+    }
+
+    .roast-bar {
+      width: 18px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(59, 39, 25, 0.14);
+    }
+
+    .roast-bar.is-filled {
+      background: var(--head);
+    }
+
+    .option-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .option-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink);
+      opacity: 0.65;
+    }
+
+    .weight-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .weight-pill {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .weight-pill:hover {
+      border-color: var(--head);
+    }
+
+    .weight-pill.is-active {
+      background: var(--head);
+      border-color: var(--head);
+      color: var(--linen);
+    }
+
+    .grind-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--linen);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    .grind-select:focus {
+      border-color: var(--mocha);
+    }
+
+    .product-add-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      background: var(--head);
+      color: var(--linen);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: background 0.25s ease, transform 0.2s var(--ease-out);
+    }
+
+    .product-add-btn:hover {
+      background: var(--mocha);
+      transform: translateY(-1px);
+    }
+
+    /* ==================== ROASTERY SECTION ==================== */
+    #roastery {
+      background: var(--linen);
+      border-top: 1px solid var(--border);
+    }
+
+    .roastery-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: center;
+    }
+
+    .roastery-metrics {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border-strong);
+    }
+
+    .metric-val {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+      color: var(--head);
+      line-height: 1.05;
+    }
+
+    .metric-cap {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mocha);
+    }
+
+    .roastery-visual {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      background: var(--splash-dark);
+      box-shadow: 0 28px 60px rgba(47, 34, 25, 0.14);
+    }
+
+    .roastery-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      filter: contrast(1.04) saturate(1.06);
+      transition: transform 0.8s var(--ease-out);
+    }
+
+    .roastery-visual:hover img {
+      transform: scale(1.03);
+    }
+
+    .roastery-caption {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: rgba(28, 19, 14, 0.76);
+      backdrop-filter: blur(10px);
+      color: var(--linen);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.76rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    /* ==================== ABOUT & FOOTER ==================== */
+    #about {
+      background: var(--head);
+      color: var(--linen);
+      padding: clamp(72px, 9vw, 120px) clamp(20px, 5vw, 72px) 44px;
+    }
+
+    .about-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: clamp(28px, 4vw, 56px);
+      padding-bottom: 52px;
+      border-bottom: 1px solid rgba(242, 236, 228, 0.16);
+    }
+
+    .about-brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--linen);
+    }
+
+    .about-copy {
+      margin-top: 16px;
+      font-size: 0.95rem;
+      color: rgba(242, 236, 228, 0.74);
+      max-width: 420px;
+      line-height: 1.65;
+    }
+
+    .about-col h4 {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--caramel);
+      margin-bottom: 16px;
+    }
+
+    .about-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.92rem;
+      color: rgba(242, 236, 228, 0.8);
+    }
+
+    .about-col a:hover {
+      color: var(--caramel);
+    }
+
+    .footer-bottom {
+      max-width: 1280px;
+      margin: 26px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: rgba(242, 236, 228, 0.56);
+    }
+
+    /* ==================== CART DRAWER ==================== */
+    .cart-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(28, 19, 14, 0.48);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease;
+    }
+
+    .cart-backdrop.is-open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 100vw);
+      z-index: 101;
+      background: rgba(242, 236, 228, 0.97);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(59, 39, 25, 0.14);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.38s var(--ease-out);
+      box-shadow: -24px 0 60px rgba(28, 19, 14, 0.18);
+    }
+
+    .cart-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .cart-header {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cart-header h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.45rem;
+      color: var(--head);
+    }
+
+    .cart-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--head);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .cart-close:hover {
+      background: var(--head);
+      color: var(--linen);
+    }
+
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cart-empty {
+      margin: auto;
+      text-align: center;
+      padding: 40px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cart-empty h3 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      color: var(--head);
+    }
+
+    .cart-empty p {
+      font-size: 0.9rem;
+      color: var(--ink);
+      opacity: 0.72;
+      max-width: 260px;
+    }
+
+    .cart-item {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(250, 246, 240, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .cart-item-swatch {
+      width: 52px;
+      height: 66px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--linen);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .cart-item-info h4 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      color: var(--head);
+      line-height: 1.15;
+    }
+
+    .cart-item-meta {
+      font-size: 0.76rem;
+      color: var(--mocha);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .cart-item-controls {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .qty-stepper button {
+      width: 28px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--head);
+    }
+
+    .qty-stepper button:hover {
+      background: rgba(59, 39, 25, 0.08);
+    }
+
+    .qty-stepper span {
+      min-width: 24px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .cart-remove {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      opacity: 0.55;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .cart-remove:hover {
+      opacity: 1;
+      color: #8B2E24;
+    }
+
+    .cart-item-price {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--head);
+      align-self: flex-start;
+    }
+
+    .cart-footer {
+      padding: 18px 24px 24px;
+      border-top: 1px solid var(--border);
+      background: rgba(250, 246, 240, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .promo-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .promo-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--linen);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .promo-input::placeholder {
+      text-transform: none;
+      letter-spacing: 0;
+      color: rgba(47, 34, 25, 0.45);
+    }
+
+    .promo-input:focus {
+      border-color: var(--mocha);
+    }
+
+    .promo-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--head);
+      color: var(--head);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .promo-btn:hover {
+      background: var(--head);
+      color: var(--linen);
+    }
+
+    .promo-applied {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--mocha);
+      background: rgba(201, 162, 126, 0.18);
+      padding: 7px 12px;
+      border-radius: 8px;
+    }
+
+    .promo-applied button {
+      font-size: 0.72rem;
+      text-decoration: underline;
+      color: var(--head);
+    }
+
+    .cart-totals {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--ink);
+      opacity: 0.82;
+    }
+
+    .cart-row.discount {
+      color: var(--mocha);
+      font-weight: 700;
+      opacity: 1;
+    }
+
+    .cart-row.total {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-strong);
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--head);
+      opacity: 1;
+    }
+
+    .whatsapp-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 999px;
+      background: var(--head);
+      color: var(--linen);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.25s ease, transform 0.2s var(--ease-out);
+    }
+
+    .whatsapp-btn:hover:not(:disabled) {
+      background: #234935;
+      transform: translateY(-1px);
+    }
+
+    .whatsapp-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* ==================== TOAST NOTIFICATIONS ==================== */
+    #toastContainer {
+      position: fixed;
+      right: clamp(16px, 3vw, 28px);
+      bottom: clamp(16px, 3vw, 28px);
+      z-index: 140;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--ink);
+      color: var(--linen);
+      padding: 13px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 126, 0.28);
+      box-shadow: 0 14px 36px rgba(28, 19, 14, 0.26);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.28s var(--ease-out), transform 0.28s var(--ease-out);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--caramel);
+      flex-shrink: 0;
+    }
+
+    /* ==================== RESPONSIVE BREAKPOINTS ==================== */
+    @media (max-width: 1024px) {
+      .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .roastery-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .about-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --nav-h: 68px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-menu-btn {
+        display: inline-flex;
+      }
+
+      .cart-trigger .cart-label {
+        display: none;
+      }
+
+      .cart-trigger {
+        padding: 9px 12px;
+      }
+
+      #hero-track {
+        height: 360vh;
+      }
+
+      .hero-copy {
+        left: 20px;
+        right: 20px;
+        bottom: 42px;
+      }
+
+      .hero-scroll-cue {
+        display: none;
+      }
+
+      .carousel-stage {
+        height: clamp(370px, 54vh, 480px);
+      }
+
+      .carousel-arrow {
+        width: 40px;
+        height: 40px;
+      }
+
+      .process-grid,
+      .product-grid,
+      .about-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .roastery-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .carousel-ctas {
+        width: 100%;
+      }
+
+      .carousel-ctas .btn-primary,
+      .carousel-ctas .btn-secondary {
+        width: 100%;
+      }
+
+      .roastery-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==================== REDUCED MOTION ==================== */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      #splash {
+        display: none !important;
+      }
+
+      #hero-track {
+        height: 100vh;
+      }
+
+      .hero-sheen,
+      .hero-scroll-line {
+        animation: none !important;
+      }
+
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PART 1: 2.05s SPLASH OVERLAY -->
+  <div id="splash" aria-hidden="true">
+    <canvas id="splashCanvas"></canvas>
+  </div>
+
+  <!-- STREAM PASSES IN FRONT OF NAVBAR (z-index: 21) -->
+  <canvas id="streamCanvas" aria-hidden="true"></canvas>
+
+  <!-- HIDDEN VIDEO SOURCE FOR WEBGL CHROMA KEY -->
+  <video
+    id="pourVideo"
+    muted
+    playsinline
+    preload="auto"
+    crossorigin="anonymous"
+    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_061652_a83848ad-f985-4d9f-a404-dc7ef760ee03.mp4"
+  ></video>
+
+  <!-- EDITORIAL NAVIGATION (z-index: 20) -->
+  <header class="nav" id="siteNav">
+    <a href="#hero-track" class="nav-brand">OAT &amp; EMBER</a>
+    <nav aria-label="Primary Navigation">
+      <ul class="nav-links">
+        <li><a href="#hero-track">Home</a></li>
+        <li><a href="#process">Process</a></li>
+        <li><a href="#products">Products</a></li>
+        <li><a href="#roastery">Roastery</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="cart-trigger" id="cartOpenBtn" aria-label="Open shopping cart">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+        <span class="cart-label">Cart</span>
+        <span class="cart-badge" id="cartBadge">0</span>
+      </button>
+      <button type="button" class="nav-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="8" x2="20" y2="8" />
+          <line x1="4" y1="16" x2="20" y2="16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE MENU OVERLAY -->
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <button type="button" class="mobile-nav-close" id="mobileNavClose" aria-label="Close menu">&times;</button>
+    <a href="#hero-track">Home</a>
+    <a href="#process">Process</a>
+    <a href="#products">Products</a>
+    <a href="#roastery">Roastery</a>
+    <a href="#about">About</a>
+  </div>
+
+  <main>
+    <!-- PART 2: SCROLL-SCRUBBED CHROMA-KEY FILM HERO -->
+    <section id="hero-track" aria-label="Pour in Spirals">
+      <div class="hero-sticky">
+        <div class="hero-brand-backdrop" aria-hidden="true">
+          <div class="hero-wordmark-bg" id="heroWordmarkBg">OAT &amp; EMBER</div>
+          <div class="hero-crema-outline" id="heroCremaOutline">CREMA</div>
+        </div>
+
+        <div class="hero-sheen" aria-hidden="true"></div>
+
+        <!-- Full-bleed WebGL keyed frame -->
+        <canvas id="filmCanvas" aria-hidden="true"></canvas>
+
+        <!-- 3D Spoke Tags on Vortex (Anton 400) -->
+        <canvas id="ribCanvas" aria-hidden="true"></canvas>
+
+        <!-- Clean Editorial Headline -->
+        <div class="hero-copy" id="heroCopy">
+          <h1 class="hero-headline">POUR IN<br />SPIRALS.</h1>
+          <p class="hero-spec">93°C &middot; 9 BAR &middot; 28 SEC</p>
+        </div>
+
+        <div class="hero-scroll-cue" id="heroScrollCue" aria-hidden="true">
+          <span>Scroll</span>
+          <div class="hero-scroll-line"></div>
+        </div>
+
+        <!-- Circle Reveal Mask into Section 2 -->
+        <div id="diveReveal" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- PART 3: 3D RING CAROUSEL OF 6 COFFEE BAGS -->
+    <section id="carousel-section" aria-label="Single-Origin Coffee Carousel">
+      <div class="carousel-header">
+        <p class="carousel-kicker">Six Small-Batch Roasts &middot; Drag, Click, or Use Arrow Keys</p>
+      </div>
+
+      <div class="carousel-stage" id="carouselStage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Coffee Origins 3D Ring">
+        <div class="stage-beans" id="stageBeans" aria-hidden="true"></div>
+
+        <canvas id="carouselCanvas"></canvas>
+
+        <!-- Curved SVG textPath label orbiting the active bag -->
+        <svg class="orbit-label-svg" viewBox="0 0 860 300" aria-hidden="true">
+          <defs>
+            <path id="orbitTextArc" d="M 90,220 A 380,145 0 0,1 770,220" />
+          </defs>
+          <text>
+            <textPath id="orbitTextPath" href="#orbitTextArc" startOffset="50%" text-anchor="middle">
+              ANTIOQUIA &middot; COLOMBIA &middot; 1,850M &middot; WASHED PROCESS
+            </textPath>
+          </text>
+        </svg>
+
+        <button type="button" class="carousel-arrow prev" id="carouselPrev" aria-label="Previous coffee origin">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <button type="button" class="carousel-arrow next" id="carouselNext" aria-label="Next coffee origin">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="carousel-footer">
+        <div class="active-origin-meta" id="activeOriginMeta">
+          <h2 class="active-origin-name" id="activeOriginName">Antioquia</h2>
+          <p class="active-origin-notes" id="activeOriginNotes">Caramelized fig, red plum, and dark cocoa nib with syrupy tiger-stripe crema.</p>
+          <p class="active-origin-price" id="activeOriginPrice">$21 &middot; 250g Whole Bean</p>
+        </div>
+
+        <div class="carousel-ctas">
+          <button type="button" class="btn-primary" id="tasteSpiralBtn">Taste the Spiral</button>
+          <button type="button" class="btn-secondary" id="carouselAddBtn">Add Bag to Cart</button>
+        </div>
+
+        <div class="pager-dots" id="pagerDots" role="tablist" aria-label="Select coffee origin"></div>
+      </div>
+    </section>
+
+    <!-- PROCESS SECTION -->
+    <section class="section" id="process">
+      <div class="section-inner">
+        <p class="section-eyebrow">The Craft</p>
+        <h2 class="section-title">Precision heat meets<br />unhurried origin.</h2>
+        <p class="section-lead">Every lot is cupped three times before release, roasted in 12kg cast-iron drums, and rested for 48 hours so aromatics open cleanly under 9 bars of pressure.</p>
+
+        <div class="process-grid">
+          <article class="process-card">
+            <span class="process-num">01</span>
+            <h3>High-Elevation Harvest</h3>
+            <p>We source direct-trade micro-lots grown between 1,150m and 2,150m across Brazil, Ethiopia, Colombia, and Costa Rica, hand-picked at peak brix sweetness.</p>
+          </article>
+          <article class="process-card">
+            <span class="process-num">02</span>
+            <h3>Ember Curve Roasting</h3>
+            <p>Slow Maillard development caramelizes natural sugars without scorching delicate florals—preserving bright fruit clarity alongside dense cocoa body.</p>
+          </article>
+          <article class="process-card">
+            <span class="process-num">03</span>
+            <h3>Fresh 48H Dispatch</h3>
+            <p>Valved linen-matte bags are sealed directly off the cooling tray and shipped within 48 hours of roast so every pour blooms with vivid tiger-stripe crema.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE COFFEE CATALOG SECTION -->
+    <section class="section" id="products">
+      <div class="section-inner">
+        <div class="catalog-head">
+          <div>
+            <p class="section-eyebrow">Roastery Menu</p>
+            <h2 class="section-title">Select your roast,<br />weight &amp; grind.</h2>
+          </div>
+
+          <div class="filter-tabs" id="filterTabs" role="tablist" aria-label="Filter coffees by category">
+            <button type="button" class="filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-tab" data-filter="Single Origin" role="tab" aria-selected="false">Single Origin</button>
+            <button type="button" class="filter-tab" data-filter="Espresso Blends" role="tab" aria-selected="false">Espresso Blends</button>
+            <button type="button" class="filter-tab" data-filter="Filter" role="tab" aria-selected="false">Filter</button>
+          </div>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+
+    <!-- ROASTERY SECTION -->
+    <section class="section" id="roastery">
+      <div class="section-inner roastery-layout">
+        <div>
+          <p class="section-eyebrow">Our Roastery</p>
+          <h2 class="section-title">Roasted in small batches,<br />dialed to the second.</h2>
+          <p class="section-lead">Our tasting bar runs every single origin on precision dual-boiler espresso and hand-poured conical drippers. Every bag leaves with our exact brew recipe printed on the sleeve.</p>
+          <p class="section-lead">Use code <strong>EMBER10</strong> at checkout for 10% off your first roastery order, with complimentary courier delivery on orders over $60.</p>
+
+          <div class="roastery-metrics">
+            <div>
+              <div class="metric-val">93°C</div>
+              <div class="metric-cap">Brew Temp</div>
+            </div>
+            <div>
+              <div class="metric-val">9 BAR</div>
+              <div class="metric-cap">Peak Pressure</div>
+            </div>
+            <div>
+              <div class="metric-val">48 HRS</div>
+              <div class="metric-cap">Roast to Door</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="roastery-visual">
+          <img
+            id="roasteryImg"
+            alt="Golden espresso spiral pour with dark roasted coffee beans"
+            loading="lazy"
+          />
+          <div class="roastery-caption">
+            <span>Small-Batch Drum 02</span>
+            <span>Daily Cupping &middot; 09:00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ABOUT / EDITORIAL FOOTER -->
+  <footer id="about">
+    <div class="about-grid">
+      <div>
+        <div class="about-brand">OAT &amp; EMBER</div>
+        <p class="about-copy">An independent specialty coffee roastery dedicated to tactile crema, transparent farm partnerships, and clean modern extraction.</p>
+      </div>
+      <div class="about-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#hero-track">Home</a></li>
+          <li><a href="#carousel-section">3D Origin Ring</a></li>
+          <li><a href="#process">Roast Process</a></li>
+          <li><a href="#products">Shop Coffees</a></li>
+        </ul>
+      </div>
+      <div class="about-col">
+        <h4>Roastery Bar</h4>
+        <ul>
+          <li>Tuesday &ndash; Sunday, 07:30 &ndash; 19:00</li>
+          <li>Roast Days: Mon / Wed / Fri</li>
+          <li>Promo Code: EMBER10 (10% Off)</li>
+          <li>Direct WhatsApp Concierge</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 OAT &amp; EMBER Specialty Coffee Roastery.</span>
+      <span>93°C &middot; 9 BAR &middot; 28 SEC</span>
+    </div>
+  </footer>
+
+  <!-- SHOPPING CART DRAWER -->
+  <div class="cart-backdrop" id="cartBackdrop" aria-hidden="true"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Cart" aria-hidden="true">
+    <div class="cart-header">
+      <h2>Your Bag</h2>
+      <button type="button" class="cart-close" id="cartCloseBtn" aria-label="Close cart">&times;</button>
+    </div>
+
+    <div class="cart-items" id="cartItems"></div>
+
+    <div class="cart-footer" id="cartFooter">
+      <form class="promo-form" id="promoForm">
+        <input type="text" class="promo-input" id="promoInput" placeholder="Promo code (try EMBER10)" autocomplete="off" />
+        <button type="submit" class="promo-btn">Apply</button>
+      </form>
+      <div class="promo-applied" id="promoApplied" hidden>
+        <span id="promoAppliedText">EMBER10 &mdash; 10% off applied</span>
+        <button type="button" id="promoRemoveBtn">Remove</button>
+      </div>
+
+      <div class="cart-totals">
+        <div class="cart-row">
+          <span>Subtotal</span>
+          <span id="cartSubtotal">$0.00</span>
+        </div>
+        <div class="cart-row discount" id="cartDiscountRow" hidden>
+          <span>Discount (EMBER10)</span>
+          <span id="cartDiscount">-$0.00</span>
+        </div>
+        <div class="cart-row">
+          <span>Shipping</span>
+          <span id="cartShipping">$0.00</span>
+        </div>
+        <div class="cart-row total">
+          <span>Total</span>
+          <span id="cartTotal">$0.00</span>
+        </div>
+      </div>
+
+      <button type="button" class="whatsapp-btn" id="whatsappCheckoutBtn" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+        </svg>
+        Complete Order via WhatsApp
+      </button>
+    </div>
+  </aside>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
+
+    /* =========================================================================
+       ASSETS & CATALOG DATA
+       ========================================================================= */
+    const ASSETS = {
+      filmStill: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261219_061538_39776c38-ded0-41e8-b47f-e588d8ae75c7.png&w=1920&q=85',
+      pourRaw: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261218_120031_f4dd9b2e-b4fd-4cba-a27c-e4a0f8d06a8d.png',
+      bagGlb: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261218_120239_17ad1acc-d78b-4287-98fd-188bfa9ebae9.glb',
+      cupGlb: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261218_120230_977684e2-676f-4546-83a1-e86991b59fcf.glb'
+    };
+
+    const higgsUrl = (rawUrl, width) =>
+      `https://images.higgs.ai/?default=1&output=webp&url=${encodeURIComponent(rawUrl)}&w=${width}&q=85`;
+
+    const POUR_SPLASH_URL = higgsUrl(ASSETS.pourRaw, 1280);
+    const POUR_BEANS_URL = higgsUrl(ASSETS.pourRaw, 2688);
+
+    const WEIGHT_MULTIPLIERS = { '250g': 1, '500g': 1.85, '1kg': 3.4 };
+    const GRIND_OPTIONS = ['Whole Bean', 'Espresso', 'V60', 'French Press'];
+    const PROMO_CODES = { EMBER10: 0.10 };
+
+    // 6 origins in exact carousel ring order; index 2 (Antioquia) is active at start
+    const COFFEES = [
+      {
+        id: 'cerrado',
+        name: 'Cerrado',
+        country: 'Brazil',
+        category: 'Espresso Blends',
+        process: 'Natural',
+        altitude: '1,150m',
+        roastLevel: 4,
+        roastName: 'Medium-Dark',
+        basePrice: 19,
+        notes: 'Dark chocolate, toasted hazelnut, and warm molasses with velvety body.',
+        orbitSubtitle: 'CERRADO · BRAZIL · 1,150M · NATURAL PROCESS',
+        bagColor: '#3E2517',
+        accentColor: '#C9A27E',
+        code: 'BR-01'
+      },
+      {
+        id: 'sidamo',
+        name: 'Sidamo',
+        country: 'Ethiopia',
+        category: 'Single Origin',
+        process: 'Natural',
+        altitude: '2,050m',
+        roastLevel: 2,
+        roastName: 'Light-Medium',
+        basePrice: 23,
+        notes: 'Wild blueberry jam, bergamot tea, and fragrant jasmine blossom.',
+        orbitSubtitle: 'SIDAMO · ETHIOPIA · 2,050M · NATURAL PROCESS',
+        bagColor: '#563426',
+        accentColor: '#D6A682',
+        code: 'ET-02'
+      },
+      {
+        id: 'antioquia',
+        name: 'Antioquia',
+        country: 'Colombia',
+        category: 'Espresso Blends',
+        process: 'Washed',
+        altitude: '1,850m',
+        roastLevel: 3,
+        roastName: 'Medium',
+        basePrice: 21,
+        notes: 'Caramelized fig, red plum, and dark cocoa nib with syrupy tiger-stripe crema.',
+        orbitSubtitle: 'ANTIOQUIA · COLOMBIA · 1,850M · WASHED PROCESS',
+        bagColor: '#2F2219',
+        accentColor: '#C9A27E',
+        code: 'CO-03'
+      },
+      {
+        id: 'huila',
+        name: 'Huila',
+        country: 'Colombia',
+        category: 'Single Origin',
+        process: 'Honey',
+        altitude: '1,920m',
+        roastLevel: 3,
+        roastName: 'Medium',
+        basePrice: 22,
+        notes: 'Blood orange zest, raw panela sweetness, and silky milk chocolate finish.',
+        orbitSubtitle: 'HUILA · COLOMBIA · 1,920M · HONEY PROCESS',
+        bagColor: '#4A2F20',
+        accentColor: '#C9966B',
+        code: 'CO-04'
+      },
+      {
+        id: 'tarrazu',
+        name: 'Tarrazú',
+        country: 'Costa Rica',
+        category: 'Filter',
+        process: 'Washed',
+        altitude: '1,750m',
+        roastLevel: 2,
+        roastName: 'Light-Medium',
+        basePrice: 24,
+        notes: 'Crisp green apple, wildflower honey, and toasted Marcona almond clarity.',
+        orbitSubtitle: 'TARRAZÚ · COSTA RICA · 1,750M · WASHED PROCESS',
+        bagColor: '#5C3C28',
+        accentColor: '#D4B08C',
+        code: 'CR-05'
+      },
+      {
+        id: 'yirgacheffe',
+        name: 'Yirgacheffe',
+        country: 'Ethiopia',
+        category: 'Filter',
+        process: 'Natural',
+        altitude: '2,150m',
+        roastLevel: 1,
+        roastName: 'Light',
+        basePrice: 25,
+        notes: 'White peach blossom, Meyer lemon sparkle, and delicate Earl Grey aromatics.',
+        orbitSubtitle: 'YIRGACHEFFE · ETHIOPIA · 2,150M · NATURAL PROCESS',
+        bagColor: '#69442E',
+        accentColor: '#DEC0A1',
+        code: 'ET-06'
+      }
+    ];
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const formatMoney = (n) => `$${n.toFixed(2)}`;
+    const priceFor = (coffee, weight) => Math.round(coffee.basePrice * (WEIGHT_MULTIPLIERS[weight] || 1));
+
+    /* =========================================================================
+       ROASTERY PHOTO & STAGE BEAN CROPS (w=2688)
+       ========================================================================= */
+    const roasteryImg = document.getElementById('roasteryImg');
+    if (roasteryImg) {
+      roasteryImg.src = POUR_BEANS_URL;
+      roasteryImg.onerror = () => {
+        roasteryImg.style.display = 'none';
+      };
+    }
+
+    function initStageBeans() {
+      const container = document.getElementById('stageBeans');
+      if (!container) return;
+      const crops = [
+        { left: '4%', top: '14%', size: 92, bgPos: '18% 72%', rot: -18 },
+        { left: '89%', top: '18%', size: 108, bgPos: '82% 68%', rot: 24 },
+        { left: '7%', top: '76%', size: 78, bgPos: '24% 84%', rot: 40 },
+        { left: '86%', top: '74%', size: 86, bgPos: '76% 80%', rot: -32 }
+      ];
+      crops.forEach((c) => {
+        const el = document.createElement('div');
+        el.className = 'stage-bean';
+        el.style.left = c.left;
+        el.style.top = c.top;
+        el.style.width = `${c.size}px`;
+        el.style.height = `${c.size}px`;
+        el.style.backgroundImage = `url("${POUR_BEANS_URL}")`;
+        el.style.backgroundSize = '900% auto';
+        el.style.backgroundPosition = c.bgPos;
+        el.style.transform = `rotate(${c.rot}deg)`;
+        container.appendChild(el);
+      });
+    }
+    initStageBeans();
+
+    /* =========================================================================
+       PART 1: 2.05s SPLASH ANIMATION
+       Seed 7 LCG, 12 tail drops, 34 ring drops, 4-layer glossy liquid band,
+       knot-driven radial reveal.
+       ========================================================================= */
+    function initSplash() {
+      const splashEl = document.getElementById('splash');
+      const canvas = document.getElementById('splashCanvas');
+      if (!splashEl || !canvas) return;
+
+      if (reducedMotion) {
+        splashEl.classList.add('is-done');
+        return;
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        splashEl.classList.add('is-done');
+        return;
+      }
+
+      // Deterministic Seed-7 LCG PRNG
+      let seed = 7;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      // 12 tail drops along the spiral wake
+      const tailDrops = Array.from({ length: 12 }, (_, i) => ({
+        u: 0.08 + (i / 12) * 0.84,
+        offset: (rand() - 0.5) * 28,
+        r: 2.2 + rand() * 5.2,
+        phase: rand() * Math.PI * 2,
+        speed: 0.65 + rand() * 0.6
+      }));
+
+      // 34 ring drops orbiting & bursting with the tight ring
+      const ringDrops = Array.from({ length: 34 }, (_, i) => ({
+        angle: (i / 34) * Math.PI * 2 + (rand() - 0.5) * 0.14,
+        radBias: (rand() - 0.5) * 24,
+        r: 1.8 + rand() * 5.8,
+        burstMul: 1.05 + rand() * 0.62,
+        alpha: 0.58 + rand() * 0.42
+      }));
+
+      // Preload splash pour image (w=1280) for amber drop texture sheen
+      const pourImg = new Image();
+      pourImg.crossOrigin = 'anonymous';
+      let pourLoaded = false;
+      pourImg.onload = () => { pourLoaded = true; };
+      pourImg.src = POUR_SPLASH_URL;
+
+      // Knot-driven ring expansion envelope over 2.05s
+      const DURATION = 2.05;
+      const KNOTS = [
+        [0.00, 0.00],
+        [0.24, 0.04],
+        [0.64, 0.22],
+        [0.69, 0.19], // slight anticipation compression before burst
+        [0.82, 0.54],
+        [0.93, 1.06],
+        [1.00, 1.38]
+      ];
+
+      function evalKnots(normT) {
+        if (normT <= 0) return KNOTS[0][1];
+        if (normT >= 1) return KNOTS[KNOTS.length - 1][1];
+        for (let i = 0; i < KNOTS.length - 1; i++) {
+          const [t0, v0] = KNOTS[i];
+          const [t1, v1] = KNOTS[i + 1];
+          if (normT >= t0 && normT <= t1) {
+            const u = smoothstep(t0, t1, normT);
+            return lerp(v0, v1, u);
+          }
+        }
+        return 1.38;
+      }
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      function resizeSplash() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeSplash();
+      window.addEventListener('resize', resizeSplash, { passive: true });
+
+      const startTime = performance.now();
+
+      function drawGlossyBand(points, baseWidth, alpha) {
+        if (points.length < 2 || alpha <= 0.005) return;
+        const layers = [
+          { w: baseWidth * 1.45, color: `rgba(20, 11, 6, ${0.72 * alpha})`, offset: 2.2 },
+          { w: baseWidth * 1.0, color: `rgba(116, 62, 26, ${0.95 * alpha})`, offset: 0 },
+          { w: baseWidth * 0.56, color: `rgba(201, 162, 126, ${0.92 * alpha})`, offset: -1.1 },
+          { w: baseWidth * 0.22, color: `rgba(248, 224, 192, ${0.88 * alpha})`, offset: -2.1 }
+        ];
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (const layer of layers) {
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y + layer.offset);
+          for (let i = 1; i < points.length - 1; i++) {
+            const xc = (points[i].x + points[i + 1].x) * 0.5;
+            const yc = (points[i].y + points[i + 1].y) * 0.5 + layer.offset;
+            ctx.quadraticCurveTo(points[i].x, points[i].y + layer.offset, xc, yc);
+          }
+          const last = points[points.length - 1];
+          ctx.lineTo(last.x, last.y + layer.offset);
+          ctx.strokeStyle = layer.color;
+          ctx.lineWidth = Math.max(0.6, layer.w);
+          ctx.stroke();
+        }
+      }
+
+      function renderSplash(now) {
+        const elapsed = (now - startTime) / 1000;
+        const norm = clamp(elapsed / DURATION, 0, 1);
+
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const minDim = Math.min(width, height);
+        const maxDiag = Math.hypot(cx, cy) * 1.08;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Dark espresso backdrop (#1C130E -> #1F150F)
+        const bgGrad = ctx.createRadialGradient(cx, cy, minDim * 0.04, cx, cy, maxDiag);
+        bgGrad.addColorStop(0, '#281A12');
+        bgGrad.addColorStop(0.42, '#1F150F');
+        bgGrad.addColorStop(1, '#1C130E');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Knot-driven burst reveal punches through the dark screen
+        const burstProgress = smoothstep(0.67, 1.0, norm);
+        const knotVal = evalKnots(norm);
+        const punchRadius = burstProgress > 0 ? Math.max(0, (knotVal - 0.19) * maxDiag * 0.96) : 0;
+
+        if (punchRadius > 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.arc(cx, cy, punchRadius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Phase 1: Amber coffee drop at center (0.0s - 0.52s)
+        const dropIn = smoothstep(0.0, 0.18, norm);
+        const dropOut = 1 - smoothstep(0.28, 0.54, norm);
+        const dropAlpha = dropIn * dropOut;
+
+        if (dropAlpha > 0.01) {
+          const dropY = cy - (1 - dropIn) * 44;
+          const dropR = minDim * 0.048 * (0.65 + 0.35 * dropIn);
+          ctx.save();
+          ctx.globalAlpha = dropAlpha;
+          ctx.beginPath();
+          ctx.moveTo(cx, dropY - dropR * 1.55);
+          ctx.bezierCurveTo(
+            cx + dropR * 0.95, dropY - dropR * 0.35,
+            cx + dropR * 1.12, dropY + dropR * 0.85,
+            cx, dropY + dropR * 1.05
+          );
+          ctx.bezierCurveTo(
+            cx - dropR * 1.12, dropY + dropR * 0.85,
+            cx - dropR * 0.95, dropY - dropR * 0.35,
+            cx, dropY - dropR * 1.55
+          );
+          ctx.closePath();
+
+          const dGrad = ctx.createRadialGradient(cx - dropR * 0.28, dropY - dropR * 0.2, dropR * 0.1, cx, dropY, dropR * 1.35);
+          dGrad.addColorStop(0, '#F5D8B3');
+          dGrad.addColorStop(0.35, '#C9A27E');
+          dGrad.addColorStop(0.75, '#7A4622');
+          dGrad.addColorStop(1, '#2D160A');
+          ctx.fillStyle = dGrad;
+          ctx.fill();
+
+          if (pourLoaded) {
+            ctx.save();
+            ctx.clip();
+            ctx.globalAlpha = dropAlpha * 0.36;
+            ctx.drawImage(pourImg, cx - dropR * 1.6, dropY - dropR * 1.6, dropR * 3.2, dropR * 3.2);
+            ctx.restore();
+          }
+
+          // Specular highlight
+          ctx.beginPath();
+          ctx.ellipse(cx - dropR * 0.28, dropY + dropR * 0.08, dropR * 0.16, dropR * 0.34, -0.35, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 245, 232, 0.72)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Phase 2: Glossy 4-layer spiral stream winding into tight ring (0.16 - 0.72)
+        const spiralAppear = smoothstep(0.14, 0.34, norm);
+        const spiralFade = 1 - smoothstep(0.64, 0.80, norm);
+        const spiralAlpha = spiralAppear * spiralFade;
+
+        const baseRingR = minDim * (0.13 + knotVal * 0.08);
+        const spinAngle = norm * Math.PI * 5.2;
+
+        if (spiralAlpha > 0.01) {
+          const steps = 64;
+          const maxU = smoothstep(0.14, 0.62, norm);
+          const pts = [];
+          for (let i = 0; i <= steps; i++) {
+            const u = (i / steps) * maxU;
+            const theta = spinAngle + u * Math.PI * 3.85;
+            const r = lerp(minDim * 0.015, baseRingR, Math.pow(u, 0.78));
+            pts.push({
+              x: cx + Math.cos(theta) * r,
+              y: cy + Math.sin(theta) * r
+            });
+          }
+          drawGlossyBand(pts, Math.max(7, minDim * 0.016), spiralAlpha);
+
+          // 12 tail drops along the spiral wake
+          for (const d of tailDrops) {
+            if (d.u > maxU) continue;
+            const theta = spinAngle + d.u * Math.PI * 3.85 + d.phase * 0.08;
+            const r = lerp(minDim * 0.015, baseRingR, Math.pow(d.u, 0.78)) + d.offset * (1 - norm * 0.35);
+            const dx = cx + Math.cos(theta) * r;
+            const dy = cy + Math.sin(theta) * r;
+            ctx.beginPath();
+            ctx.arc(dx, dy, d.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(218, 174, 130, ${0.78 * spiralAlpha})`;
+            ctx.fill();
+          }
+        }
+
+        // Phase 3: Tight ring coalescing & bursting outward with 34 ring drops
+        const ringForm = smoothstep(0.44, 0.68, norm);
+        const ringOutFade = 1 - smoothstep(0.84, 1.0, norm);
+        const ringAlpha = ringForm * ringOutFade;
+
+        if (ringAlpha > 0.01) {
+          const activeR = burstProgress > 0 ? Math.max(baseRingR, punchRadius + 10) : baseRingR;
+          const segs = 72;
+          const ringPts = [];
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2 + spinAngle * 0.35;
+            const wobble = Math.sin(a * 5 + norm * 16) * (3.5 * (1 - burstProgress * 0.6));
+            ringPts.push({
+              x: cx + Math.cos(a) * (activeR + wobble),
+              y: cy + Math.sin(a) * (activeR + wobble)
+            });
+          }
+          const bandW = lerp(Math.max(10, minDim * 0.02), Math.max(4, minDim * 0.008), burstProgress);
+          drawGlossyBand(ringPts, bandW, ringAlpha);
+
+          // 34 ring drops flying outward on burst
+          for (const rd of ringDrops) {
+            const a = rd.angle + spinAngle * 0.28;
+            const r = activeR + rd.radBias + burstProgress * rd.burstMul * minDim * 0.24;
+            const x = cx + Math.cos(a) * r;
+            const y = cy + Math.sin(a) * r;
+            ctx.beginPath();
+            ctx.arc(x, y, rd.r * (1 + burstProgress * 0.35), 0, Math.PI * 2);
+            const g = ctx.createRadialGradient(x - 1, y - 1, 0.4, x, y, rd.r * 1.4);
+            g.addColorStop(0, `rgba(248, 224, 192, ${rd.alpha * ringAlpha})`);
+            g.addColorStop(0.6, `rgba(201, 162, 126, ${rd.alpha * ringAlpha})`);
+            g.addColorStop(1, `rgba(92, 48, 20, ${rd.alpha * ringAlpha})`);
+            ctx.fillStyle = g;
+            ctx.fill();
+          }
+        }
+
+        // Subtle brand whisper in splash center before burst
+        const markAlpha = smoothstep(0.18, 0.38, norm) * (1 - smoothstep(0.58, 0.72, norm));
+        if (markAlpha > 0.01) {
+          ctx.save();
+          ctx.font = `800 ${Math.round(clamp(minDim * 0.028, 13, 22))}px "Fraunces", Georgia, serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = `rgba(242, 236, 228, ${markAlpha * 0.86})`;
+          ctx.fillText('OAT & EMBER', cx, cy + baseRingR + 38);
+          ctx.restore();
+        }
+
+        if (elapsed < DURATION) {
+          requestAnimationFrame(renderSplash);
+        } else {
+          window.removeEventListener('resize', resizeSplash);
+          splashEl.classList.add('is-done');
+        }
+      }
+
+      requestAnimationFrame(renderSplash);
+    }
+
+    initSplash();
+
+    /* =========================================================================
+       PART 2: SCROLL-SCRUBBED WEBGL CHROMA-KEY FILM + #streamCanvas + #ribCanvas
+       ========================================================================= */
+    function initScrollFilm() {
+      const heroTrack = document.getElementById('hero-track');
+      const filmCanvas = document.getElementById('filmCanvas');
+      const streamCanvas = document.getElementById('streamCanvas');
+      const ribCanvas = document.getElementById('ribCanvas');
+      const video = document.getElementById('pourVideo');
+      const heroCopy = document.getElementById('heroCopy');
+      const heroCremaOutline = document.getElementById('heroCremaOutline');
+      const heroWordmarkBg = document.getElementById('heroWordmarkBg');
+      const heroScrollCue = document.getElementById('heroScrollCue');
+      const diveReveal = document.getElementById('diveReveal');
+      const siteNav = document.getElementById('siteNav');
+
+      const streamCtx = streamCanvas.getContext('2d');
+      const ribCtx = ribCanvas.getContext('2d');
+
+      // Load film start still (chroma green) immediately for instant frame 0
+      const startStill = new Image();
+      startStill.crossOrigin = 'anonymous';
+      let stillReady = false;
+      startStill.onload = () => { stillReady = true; };
+      startStill.src = ASSETS.filmStill;
+
+      let videoReady = false;
+      let videoDuration = 5.0;
+      let lastSeekTime = -1;
+      let seeking = false;
+
+      video.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(video.duration) && video.duration > 0.2) {
+          videoDuration = video.duration;
+        }
+      });
+
+      video.addEventListener('loadeddata', () => {
+        videoReady = true;
+        try {
+          video.pause();
+          video.currentTime = 0.01;
+        } catch (_) {
+          // Ignore browsers disallowing programmatic seek before gesture
+        }
+      });
+
+      video.addEventListener('seeked', () => {
+        seeking = false;
+      });
+
+      // Kickstart decode gently
+      video.load();
+
+      // WebGL chroma-key setup with premultiplied alpha & spill suppression
+      const gl = filmCanvas.getContext('webgl', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: true,
+        preserveDrawingBuffer: true
+      });
+
+      let program = null;
+      let tex = null;
+      let uTexLoc = null;
+      let uScaleLoc = null;
+      let uZoomLoc = null;
+
+      if (gl) {
+        const vsSrc = `
+          attribute vec2 aPos;
+          varying vec2 vUv;
+          uniform vec2 uScale;
+          uniform float uZoom;
+          void main() {
+            vec2 uv = aPos * 0.5 + 0.5;
+            uv.y = 1.0 - uv.y;
+            vec2 centered = (uv - 0.5) / (uScale * uZoom) + 0.5;
+            vUv = centered;
+            gl_Position = vec4(aPos, 0.0, 1.0);
+          }
+        `;
+
+        const fsSrc = `
+          precision mediump float;
+          varying vec2 vUv;
+          uniform sampler2D uTex;
+          void main() {
+            if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) {
+              gl_FragColor = vec4(0.0);
+              return;
+            }
+            vec3 c = texture2D(uTex, vUv).rgb;
+            float maxRB = max(c.r, c.b);
+            float gDiff = c.g - maxRB;
+
+            // Key out chroma-green background cleanly while preserving golden amber & espresso
+            float keyMask = smoothstep(0.055, 0.21, gDiff);
+            float a = 1.0 - keyMask;
+
+            // Spill suppression along translucent liquid edges
+            float spill = smoothstep(0.01, 0.16, gDiff);
+            float neutralG = c.r * 0.64 + c.b * 0.36;
+            c.g = mix(c.g, min(c.g, neutralG), spill * 0.92);
+            // Warm tiny fringe toward caramel/linen tone
+            c.r = mix(c.r, min(1.0, c.r + spill * 0.06), spill * 0.45);
+
+            // Soft vignette edge cleanup
+            a = clamp(a, 0.0, 1.0);
+            gl_FragColor = vec4(c * a, a);
+          }
+        `;
+
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          return sh;
+        };
+
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+        const aPos = gl.getAttribLocation(program, 'aPos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        uTexLoc = gl.getUniformLocation(program, 'uTex');
+        uScaleLoc = gl.getUniformLocation(program, 'uScale');
+        uZoomLoc = gl.getUniformLocation(program, 'uZoom');
+        gl.uniform1i(uTexLoc, 0);
+      }
+
+      let vw = 0;
+      let vh = 0;
+      let dpr = 1;
+
+      function resizeFilm() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+
+        filmCanvas.width = Math.round(vw * dpr);
+        filmCanvas.height = Math.round(vh * dpr);
+        if (gl) gl.viewport(0, 0, filmCanvas.width, filmCanvas.height);
+
+        const bandH = 112;
+        streamCanvas.width = Math.round(vw * dpr);
+        streamCanvas.height = Math.round(bandH * dpr);
+
+        ribCanvas.width = Math.round(vw * dpr);
+        ribCanvas.height = Math.round(vh * dpr);
+        if (ribCtx) ribCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeFilm();
+      window.addEventListener('resize', resizeFilm, { passive: true });
+
+      // 3D Straight Spoke Tags in Anton 400 flying out from the spinning crema vortex
+      const VORTEX_TAGS = [
+        { text: 'TIGER-STRIPE CREMA', angle: -0.64, delay: 0.00, tilt: -0.05 },
+        { text: 'SINGLE ORIGIN', angle: 0.42, delay: 0.06, tilt: 0.04 },
+        { text: 'NATURAL PROCESS', angle: 2.52, delay: 0.11, tilt: -0.04 },
+        { text: 'FRESH 48H', angle: -2.42, delay: 0.16, tilt: 0.05 }
+      ];
+
+      function drawSpokeTags(p, timeSec) {
+        if (!ribCtx) return;
+        ribCtx.clearRect(0, 0, vw, vh);
+
+        // Visible during the spinning crema vortex (p in 0.56 .. 0.90)
+        const stageAlpha = smoothstep(0.56, 0.65, p) * (1 - smoothstep(0.84, 0.92, p));
+        if (stageAlpha <= 0.005) return;
+
+        const cx = vw * 0.5;
+        const cy = vh * 0.52;
+        const radiusMax = Math.min(vw * 0.42, vh * 0.39, 440);
+        const fontSize = Math.round(clamp(vw * 0.028, 17, 36));
+
+        ribCtx.save();
+        ribCtx.font = `400 ${fontSize}px "Anton", Impact, sans-serif`;
+        ribCtx.textBaseline = 'middle';
+
+        VORTEX_TAGS.forEach((tag) => {
+          const localP = clamp((p - (0.57 + tag.delay * 0.55)) / 0.22, 0, 1);
+          const fly = easeInOutCubic(localP);
+          if (fly <= 0.01) return;
+
+          // Subtle vortex rotation drift
+          const theta = tag.angle + (p - 0.66) * 0.48 + Math.sin(timeSec * 0.9 + tag.angle) * 0.025;
+          const dist = lerp(radiusMax * 0.24, radiusMax * 1.02, fly);
+
+          const x0 = cx + Math.cos(theta) * (radiusMax * 0.16);
+          const y0 = cy + Math.sin(theta) * (radiusMax * 0.12);
+          const x1 = cx + Math.cos(theta) * dist;
+          const y1 = cy + Math.sin(theta) * (dist * 0.72);
+
+          // Perspective foreshortening scale from vortex depth
+          const depthScale = lerp(0.55, 1.06, fly);
+          const tagAlpha = stageAlpha * smoothstep(0.0, 0.28, localP);
+
+          // Crisp radial spoke hairline
+          ribCtx.save();
+          ribCtx.strokeStyle = `rgba(139, 94, 60, ${0.42 * tagAlpha})`;
+          ribCtx.lineWidth = 1.25;
+          ribCtx.beginPath();
+          ribCtx.moveTo(x0, y0);
+          ribCtx.lineTo(x1, y1);
+          ribCtx.stroke();
+
+          // Small caramel anchor dot
+          ribCtx.fillStyle = `rgba(59, 39, 25, ${0.85 * tagAlpha})`;
+          ribCtx.beginPath();
+          ribCtx.arc(x1, y1, 3.2, 0, Math.PI * 2);
+          ribCtx.fill();
+
+          // Straight 3D-projected tag text (never upside down)
+          ribCtx.translate(x1, y1);
+          ribCtx.scale(depthScale, depthScale);
+          ribCtx.transform(1, tag.tilt * (1 - fly * 0.4), 0, 1, 0, 0);
+
+          const alignRight = Math.cos(theta) < 0;
+          ribCtx.textAlign = alignRight ? 'right' : 'left';
+          const textX = alignRight ? -12 : 12;
+
+          // Subtle linen halo for crisp legibility over crema
+          ribCtx.lineWidth = 5;
+          ribCtx.strokeStyle = `rgba(242, 236, 228, ${0.88 * tagAlpha})`;
+          ribCtx.strokeText(tag.text, textX, 0);
+
+          ribCtx.fillStyle = `rgba(59, 39, 25, ${0.96 * tagAlpha})`;
+          ribCtx.fillText(tag.text, textX, 0);
+          ribCtx.restore();
+        });
+
+        ribCtx.restore();
+      }
+
+      let targetP = 0;
+      let smoothP = 0;
+
+      function updateScrollTarget() {
+        const scrollY = window.scrollY || window.pageYOffset;
+        siteNav.classList.toggle('is-scrolled', scrollY > 40);
+
+        if (reducedMotion) {
+          targetP = 0.08;
+          return;
+        }
+
+        const rect = heroTrack.getBoundingClientRect();
+        const scrollable = Math.max(1, heroTrack.offsetHeight - window.innerHeight);
+        targetP = clamp(-rect.top / scrollable, 0, 1);
+      }
+
+      window.addEventListener('scroll', updateScrollTarget, { passive: true });
+      updateScrollTarget();
+
+      function tickFilm(now) {
+        const timeSec = now * 0.001;
+        smoothP = reducedMotion ? targetP : lerp(smoothP, targetP, 0.11);
+
+        const rect = heroTrack.getBoundingClientRect();
+        const heroVisible = rect.bottom > -40 && rect.top < window.innerHeight + 40;
+
+        if (heroVisible) {
+          // Scrub video smoothly to match scroll progress
+          if (videoReady && !reducedMotion) {
+            const desiredTime = clamp(smoothP * 0.94, 0.005, 0.985) * videoDuration;
+            if (!seeking && Math.abs(desiredTime - lastSeekTime) > 0.022) {
+              try {
+                seeking = true;
+                video.currentTime = desiredTime;
+                lastSeekTime = desiredTime;
+              } catch (_) {
+                seeking = false;
+              }
+            }
+          }
+
+          // Render WebGL Chroma-Key Pass 1 (full-bleed frame on linen)
+          const src = videoReady && video.readyState >= 2 ? video : (stillReady ? startStill : null);
+          if (gl && program && src) {
+            const srcW = src.videoWidth || src.naturalWidth || 1920;
+            const srcH = src.videoHeight || src.naturalHeight || 1080;
+            const viewAspect = vw / Math.max(1, vh);
+            const srcAspect = srcW / Math.max(1, srcH);
+
+            let scaleX = 1;
+            let scaleY = 1;
+            if (viewAspect > srcAspect) {
+              scaleY = viewAspect / srcAspect;
+            } else {
+              scaleX = srcAspect / viewAspect;
+            }
+
+            // Subtle dive zoom on final 14%
+            const diveZoom = 1 + smoothstep(0.84, 1.0, smoothP) * 0.36;
+
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            try {
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+            } catch (_) {
+              // Ignore transient frame upload errors while seeking
+            }
+
+            gl.uniform2f(uScaleLoc, scaleX, scaleY);
+            gl.uniform1f(uZoomLoc, diveZoom);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+            // Pass 2: Copy top 112px band to #streamCanvas (z-index: 21) so stream passes in front of navbar
+            if (streamCtx) {
+              streamCtx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
+              const streamVis = 1 - smoothstep(0.74, 0.92, smoothP);
+              streamCanvas.style.opacity = streamVis.toFixed(3);
+              if (streamVis > 0.01) {
+                streamCtx.drawImage(
+                  filmCanvas,
+                  0, 0, filmCanvas.width, streamCanvas.height,
+                  0, 0, streamCanvas.width, streamCanvas.height
+                );
+              }
+            }
+          }
+
+          // Editorial typography parallax & depth fade
+          const copyFade = 1 - smoothstep(0.18, 0.44, smoothP);
+          heroCopy.style.opacity = copyFade.toFixed(3);
+          heroCopy.style.transform = `translate3d(0, ${(-smoothP * 75).toFixed(1)}px, 0)`;
+
+          heroScrollCue.style.opacity = (1 - smoothstep(0.02, 0.14, smoothP)).toFixed(3);
+
+          const cremaY = lerp(4, -8, smoothP);
+          const cremaScale = lerp(0.96, 1.12, smoothP);
+          const cremaAlpha = 1 - smoothstep(0.78, 0.96, smoothP);
+          heroCremaOutline.style.transform = `translate3d(0, ${cremaY.toFixed(2)}vh, 0) scale(${cremaScale.toFixed(3)})`;
+          heroCremaOutline.style.opacity = cremaAlpha.toFixed(3);
+
+          heroWordmarkBg.style.transform = `translate3d(0, ${lerp(-22, -32, smoothP).toFixed(2)}vh, 0)`;
+
+          // Draw straight 3D vortex spoke tags on #ribCanvas
+          drawSpokeTags(smoothP, timeSec);
+
+          // Dive & Circle Reveal into Section 2 (0.86 .. 1.00)
+          const revealP = smoothstep(0.85, 0.995, smoothP);
+          if (revealP > 0.002 && !reducedMotion) {
+            diveReveal.style.opacity = Math.min(1, revealP * 1.4).toFixed(3);
+            diveReveal.style.clipPath = `circle(${(revealP * 118).toFixed(2)}% at 50% 50%)`;
+          } else {
+            diveReveal.style.opacity = '0';
+            diveReveal.style.clipPath = 'circle(0% at 50% 50%)';
+          }
+        } else {
+          // Clear top stream overlay once scrolled past Section 1
+          if (streamCanvas.style.opacity !== '0') {
+            streamCanvas.style.opacity = '0';
+            if (streamCtx) streamCtx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
+          }
+        }
+
+        requestAnimationFrame(tickFilm);
+      }
+
+      requestAnimationFrame(tickFilm);
+    }
+
+    initScrollFilm();
+
+    /* =========================================================================
+       PART 3: 3D RING CAROUSEL (THREE.JS 0.170)
+       rx 720, rz 1190, base y -266, 6 bags (Antioquia index 2 active at start),
+       DecalGeometry labels, Coffee Cup GLB, Catmull-Rom 3-layer glowing orbit
+       line with custom shader, SVG textPath, 0.6s cubic ease-in-out switching.
+       ========================================================================= */
+    let carouselApi = null;
+
+    function initCarousel() {
+      const stage = document.getElementById('carouselStage');
+      const canvas = document.getElementById('carouselCanvas');
+      const nameEl = document.getElementById('activeOriginName');
+      const notesEl = document.getElementById('activeOriginNotes');
+      const priceEl = document.getElementById('activeOriginPrice');
+      const metaEl = document.getElementById('activeOriginMeta');
+      const orbitTextPath = document.getElementById('orbitTextPath');
+      const pagerDots = document.getElementById('pagerDots');
+      const prevBtn = document.getElementById('carouselPrev');
+      const nextBtn = document.getElementById('carouselNext');
+
+      const COUNT = COFFEES.length;
+      const RX = 720;
+      const RZ = 1190;
+      const BASE_Y = -266;
+      const STEP_ANGLE = (Math.PI * 2) / COUNT;
+
+      // Start with Antioquia (index 2) centered in front (+Z)
+      let activeIdx = 2;
+      let currentAngle = -activeIdx * STEP_ANGLE;
+      let animStartAngle = currentAngle;
+      let animTargetAngle = currentAngle;
+      let animStartTime = 0;
+      let isAnimating = false;
+      const SWITCH_DURATION = 600; // 0.6s cubic ease-in-out
+
+      // Build pager dots
+      pagerDots.innerHTML = '';
+      const dotEls = COFFEES.map((c, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pager-dot';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-label', `View ${c.name}`);
+        btn.setAttribute('aria-selected', String(idx === activeIdx));
+        btn.addEventListener('click', () => goToIndex(idx));
+        pagerDots.appendChild(btn);
+        return btn;
+      });
+
+      function updateMetaUI(idx, animate = true) {
+        const c = COFFEES[idx];
+        dotEls.forEach((d, i) => d.setAttribute('aria-selected', String(i === idx)));
+        if (orbitTextPath) orbitTextPath.textContent = c.orbitSubtitle;
+
+        const apply = () => {
+          nameEl.textContent = c.name;
+          notesEl.textContent = c.notes;
+          priceEl.textContent = `$${c.basePrice} · 250g Whole Bean · ${c.altitude}`;
+          metaEl.classList.remove('is-switching');
+        };
+
+        if (animate && !reducedMotion) {
+          metaEl.classList.add('is-switching');
+          window.setTimeout(apply, 160);
+        } else {
+          apply();
+        }
+      }
+
+      updateMetaUI(activeIdx, false);
+
+      // Generate high-res editorial label texture for DecalGeometry
+      function createBagLabelTexture(coffee) {
+        const cvs = document.createElement('canvas');
+        cvs.width = 512;
+        cvs.height = 640;
+        const ctx = cvs.getContext('2d');
+
+        // Linen card stock background
+        ctx.fillStyle = '#F2ECE4';
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+        // Editorial hairline frame
+        ctx.strokeStyle = coffee.bagColor;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(22, 22, cvs.width - 44, cvs.height - 44);
+
+        ctx.strokeStyle = coffee.accentColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(34, 34, cvs.width - 68, cvs.height - 68);
+
+        // Top brand header
+        ctx.fillStyle = '#8B5E3C';
+        ctx.font = '700 22px "Manrope", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OAT & EMBER  ·  ROASTERY', 256, 92);
+
+        // Origin Code pill
+        ctx.fillStyle = coffee.bagColor;
+        ctx.fillRect(196, 118, 120, 34);
+        ctx.fillStyle = '#F2ECE4';
+        ctx.font = '700 18px "Manrope", sans-serif';
+        ctx.fillText(coffee.code, 256, 141);
+
+        // Large Origin Name
+        ctx.fillStyle = '#3B2719';
+        ctx.font = '800 58px "Fraunces", Georgia, serif';
+        ctx.fillText(coffee.name.toUpperCase(), 256, 236);
+
+        // Country & Altitude
+        ctx.fillStyle = '#8B5E3C';
+        ctx.font = '700 22px "Manrope", sans-serif';
+        ctx.fillText(`${coffee.country.toUpperCase()}  ·  ${coffee.altitude}`, 256, 280);
+
+        // Divider
+        ctx.fillStyle = coffee.accentColor;
+        ctx.fillRect(96, 312, 320, 3);
+
+        // Process & Roast
+        ctx.fillStyle = '#2F2219';
+        ctx.font = '700 20px "Manrope", sans-serif';
+        ctx.fillText(`${coffee.process.toUpperCase()} PROCESS  ·  ${coffee.roastName.toUpperCase()}`, 256, 360);
+
+        // Wrapped Tasting Notes
+        ctx.fillStyle = 'rgba(47, 34, 25, 0.82)';
+        ctx.font = '600 23px "Manrope", sans-serif';
+        const words = coffee.notes.split(' ');
+        let line = '';
+        let y = 420;
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > 370) {
+            ctx.fillText(line, 256, y);
+            line = w;
+            y += 34;
+          } else {
+            line = test;
+          }
+        }
+        if (line) ctx.fillText(line, 256, y);
+
+        // Bottom roast bars & weight
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = i < coffee.roastLevel ? '#3B2719' : '#D9CEC1';
+          ctx.fillRect(156 + i * 42, 536, 32, 9);
+        }
+
+        ctx.fillStyle = '#3B2719';
+        ctx.font = '800 20px "Manrope", sans-serif';
+        ctx.fillText('250G  ·  FRESH 48H', 256, 586);
+
+        const texture = new THREE.CanvasTexture(cvs);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        return texture;
+      }
+
+      // Three.js Scene Setup
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      } catch (_) {
+        return { getActiveCoffee: () => COFFEES[activeIdx], goToIndex };
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(34, 1, 50, 5200);
+      camera.position.set(0, 74, 2240);
+      camera.lookAt(0, -140, 0);
+
+      // Warm linen studio lighting
+      const hemi = new THREE.HemisphereLight(0xfff7ec, 0xc8b8a9, 1.35);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.05);
+      keyLight.position.set(420, 780, 1400);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xd8b490, 0.95);
+      fillLight.position.set(-640, 320, 780);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xf6dec1, 1.15);
+      rimLight.position.set(0, 520, -1100);
+      scene.add(rimLight);
+
+      // Soft contact shadow texture
+      function makeShadowTex() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext('2d');
+        const grd = g.createRadialGradient(128, 128, 14, 128, 128, 120);
+        grd.addColorStop(0, 'rgba(47, 34, 25, 0.34)');
+        grd.addColorStop(0.55, 'rgba(47, 34, 25, 0.12)');
+        grd.addColorStop(1, 'rgba(47, 34, 25, 0)');
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+      const shadowTex = makeShadowTex();
+
+      // Procedural fallback bag + cup so the ring renders immediately before GLBs arrive
+      function createFallbackBag(coffee) {
+        const grp = new THREE.Group();
+        const bodyGeo = new THREE.BoxGeometry(176, 286, 86, 12, 16, 8);
+        // Slightly taper top like a real stand-up coffee pouch
+        const pos = bodyGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          const t = (y + 143) / 286;
+          pos.setZ(i, pos.getZ(i) * lerp(1.06, 0.42, Math.pow(t, 1.6)));
+          pos.setX(i, pos.getX(i) * lerp(0.96, 1.03, t));
+        }
+        bodyGeo.computeVertexNormals();
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(coffee.bagColor),
+          roughness: 0.62,
+          metalness: 0.05
+        });
+        const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+        bodyMesh.position.y = 143;
+        grp.add(bodyMesh);
+
+        // Apply DecalGeometry onto front of procedural bag
+        const labelTex = createBagLabelTexture(coffee);
+        const decalMat = new THREE.MeshStandardMaterial({
+          map: labelTex,
+          roughness: 0.55,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          transparent: true
+        });
+        try {
+          const decalGeo = new DecalGeometry(
+            bodyMesh,
+            new THREE.Vector3(0, 148, 36),
+            new THREE.Euler(0, 0, 0),
+            new THREE.Vector3(122, 152, 70)
+          );
+          grp.add(new THREE.Mesh(decalGeo, decalMat));
+        } catch (_) {
+          const plate = new THREE.Mesh(new THREE.PlaneGeometry(118, 148), decalMat);
+          plate.position.set(0, 148, 45);
+          grp.add(plate);
+        }
+
+        return grp;
+      }
+
+      function createFallbackCup() {
+        const grp = new THREE.Group();
+        const cupMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e8, roughness: 0.25, metalness: 0.04 });
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(42, 30, 68, 28), cupMat);
+        cup.position.y = 34;
+        grp.add(cup);
+
+        const crema = new THREE.Mesh(
+          new THREE.CircleGeometry(37, 24),
+          new THREE.MeshStandardMaterial({ color: 0x9c6639, roughness: 0.35 })
+        );
+        crema.rotation.x = -Math.PI / 2;
+        crema.position.y = 66;
+        grp.add(crema);
+
+        const saucer = new THREE.Mesh(new THREE.CylinderGeometry(58, 44, 8, 28), cupMat);
+        saucer.position.y = 4;
+        grp.add(saucer);
+        return grp;
+      }
+
+      // Ring items
+      const ringRoot = new THREE.Group();
+      scene.add(ringRoot);
+
+      const slots = COFFEES.map((coffee, idx) => {
+        const holder = new THREE.Group();
+        const bagContainer = new THREE.Group();
+        const cupContainer = new THREE.Group();
+
+        bagContainer.add(createFallbackBag(coffee));
+        cupContainer.add(createFallbackCup());
+        cupContainer.position.set(116, 0, 62);
+        cupContainer.rotation.y = -0.35;
+
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(310, 190),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.set(22, 2, 14);
+
+        holder.add(shadow, bagContainer, cupContainer);
+        ringRoot.add(holder);
+
+        return { coffee, idx, holder, bagContainer, cupContainer };
+      });
+
+      // Load real GLB models for Bag & Cup and apply DecalGeometry labels
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.setCrossOrigin('anonymous');
+
+      function normalizeModel(root, targetHeight) {
+        const box = new THREE.Box3().setFromObject(root);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const scale = targetHeight / Math.max(0.0001, size.y);
+        root.scale.setScalar(scale);
+        root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        const wrapper = new THREE.Group();
+        wrapper.add(root);
+        return wrapper;
+      }
+
+      function applyDecalToGlbBag(wrapper, coffee) {
+        wrapper.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(wrapper);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        // Pick largest mesh as decal target
+        let targetMesh = null;
+        let maxVerts = 0;
+        wrapper.traverse((child) => {
+          if (child.isMesh && child.geometry) {
+            // Subtle warm tint harmony per origin while keeping GLB shading intact
+            if (child.material) {
+              child.material = child.material.clone();
+            }
+            const count = child.geometry.attributes.position?.count || 0;
+            if (count > maxVerts) {
+              maxVerts = count;
+              targetMesh = child;
+            }
+          }
+        });
+
+        const labelTex = createBagLabelTexture(coffee);
+        const decalMat = new THREE.MeshStandardMaterial({
+          map: labelTex,
+          roughness: 0.52,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          transparent: true,
+          depthTest: true,
+          depthWrite: false
+        });
+
+        if (targetMesh) {
+          try {
+            const decalPos = new THREE.Vector3(center.x, center.y + size.y * 0.03, box.max.z);
+            const decalSize = new THREE.Vector3(size.x * 0.66, size.y * 0.50, size.z * 0.85);
+            const decalGeo = new DecalGeometry(targetMesh, decalPos, new THREE.Euler(0, 0, 0), decalSize);
+            if (decalGeo.attributes.position && decalGeo.attributes.position.count > 0) {
+              const decalMesh = new THREE.Mesh(decalGeo, decalMat);
+              wrapper.add(decalMesh);
+              return;
+            }
+          } catch (_) {
+            // Fall through to conformed front label plane
+          }
+        }
+
+        const fallbackLabel = new THREE.Mesh(
+          new THREE.PlaneGeometry(size.x * 0.62, size.y * 0.46),
+          decalMat
+        );
+        fallbackLabel.position.set(center.x, center.y + size.y * 0.02, box.max.z + 2);
+        wrapper.add(fallbackLabel);
+      }
+
+      gltfLoader.load(
+        ASSETS.bagGlb,
+        (gltf) => {
+          const template = gltf.scene;
+          slots.forEach((slot) => {
+            const clone = template.clone(true);
+            const normalized = normalizeModel(clone, 330);
+            applyDecalToGlbBag(normalized, slot.coffee);
+            slot.bagContainer.clear();
+            slot.bagContainer.add(normalized);
+          });
+        },
+        undefined,
+        () => {
+          // Keep clean procedural fallback bag if remote GLB fails
+        }
+      );
+
+      gltfLoader.load(
+        ASSETS.cupGlb,
+        (gltf) => {
+          const template = gltf.scene;
+          slots.forEach((slot) => {
+            const clone = template.clone(true);
+            const normalized = normalizeModel(clone, 108);
+            slot.cupContainer.clear();
+            slot.cupContainer.add(normalized);
+          });
+        },
+        undefined,
+        () => {
+          // Keep clean procedural fallback cup if remote GLB fails
+        }
+      );
+
+      /* =====================================================================
+         CATMULL-ROM 3-LAYER GLOWING ORBIT LINE WITH CUSTOM SHADER
+         Wraps around the active front bag at (0, BASE_Y + 150, RZ)
+         ===================================================================== */
+      const orbitGroup = new THREE.Group();
+      orbitGroup.position.set(0, BASE_Y + 168, RZ);
+      scene.add(orbitGroup);
+
+      const orbitPoints = [];
+      const ORBIT_PTS = 48;
+      for (let i = 0; i < ORBIT_PTS; i++) {
+        const a = (i / ORBIT_PTS) * Math.PI * 2;
+        const x = Math.cos(a) * 248;
+        const z = Math.sin(a) * 195;
+        const y = Math.sin(a * 1.0 + 0.55) * 68 + Math.cos(a * 2.0) * 16;
+        orbitPoints.push(new THREE.Vector3(x, y, z));
+      }
+      const orbitCurve = new THREE.CatmullRomCurve3(orbitPoints, true, 'catmullrom', 0.5);
+
+      const orbitShaderUniforms = [];
+      const ORBIT_LAYERS = [
+        { radius: 2.3, colorA: 0xfff0d6, colorB: 0xdca97a, opacity: 0.96, speed: 0.42 }, // Core
+        { radius: 6.2, colorA: 0xd8a878, colorB: 0x8b5e3c, opacity: 0.42, speed: 0.32 }, // Mid glow
+        { radius: 13.5, colorA: 0xc9a27e, colorB: 0x8b5e3c, opacity: 0.16, speed: 0.24 } // Outer halo
+      ];
+
+      ORBIT_LAYERS.forEach((cfg) => {
+        const uniforms = {
+          uTime: { value: 0 },
+          uColorA: { value: new THREE.Color(cfg.colorA) },
+          uColorB: { value: new THREE.Color(cfg.colorB) },
+          uOpacity: { value: cfg.opacity },
+          uSpeed: { value: cfg.speed }
+        };
+        orbitShaderUniforms.push(uniforms);
+
+        const mat = new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.NormalBlending,
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uColorA;
+            uniform vec3 uColorB;
+            uniform float uOpacity;
+            uniform float uSpeed;
+            varying vec2 vUv;
+            void main() {
+              float flow = fract(vUv.x - uTime * uSpeed);
+              float pulse = pow(0.5 + 0.5 * cos((flow - 0.5) * 6.28318), 3.0);
+              float shimmer = 0.65 + 0.35 * sin(vUv.x * 18.8495 - uTime * 2.2);
+              vec3 col = mix(uColorB, uColorA, pulse);
+              float alpha = uOpacity * (0.45 + 0.55 * pulse) * shimmer;
+              gl_FragColor = vec4(col, alpha);
+            }
+          `
+        });
+
+        const tubeGeo = new THREE.TubeGeometry(orbitCurve, 144, cfg.radius, 10, true);
+        orbitGroup.add(new THREE.Mesh(tubeGeo, mat));
+      });
+
+      // Carousel switching with shortest circular path & 0.6s cubic ease-in-out
+      function goToIndex(nextIdx) {
+        const normalized = ((nextIdx % COUNT) + COUNT) % COUNT;
+        if (normalized === activeIdx && !isAnimating) return;
+
+        let deltaSteps = normalized - activeIdx;
+        if (deltaSteps > COUNT / 2) deltaSteps -= COUNT;
+        if (deltaSteps < -COUNT / 2) deltaSteps += COUNT;
+
+        activeIdx = normalized;
+        animStartAngle = currentAngle;
+        animTargetAngle = currentAngle - deltaSteps * STEP_ANGLE;
+        animStartTime = performance.now();
+        isAnimating = true;
+
+        updateMetaUI(activeIdx, true);
+      }
+
+      function stepBy(dir) {
+        goToIndex(activeIdx + dir);
+      }
+
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepBy(-1);
+      });
+
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepBy(1);
+      });
+
+      // Drag & click left/right thirds on carouselStage
+      let pointerDown = false;
+      let startX = 0;
+      let dragDelta = 0;
+      let baseDragAngle = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        pointerDown = true;
+        startX = e.clientX;
+        dragDelta = 0;
+        isAnimating = false;
+        baseDragAngle = currentAngle;
+        stage.setPointerCapture?.(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!pointerDown) return;
+        dragDelta = e.clientX - startX;
+        currentAngle = baseDragAngle + (dragDelta / Math.max(320, stage.clientWidth)) * STEP_ANGLE * 1.15;
+      });
+
+      function endDrag(e) {
+        if (!pointerDown) return;
+        pointerDown = false;
+        const rect = stage.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+
+        if (Math.abs(dragDelta) > 42) {
+          // Swiped left -> next; swiped right -> prev
+          stepBy(dragDelta < 0 ? 1 : -1);
+        } else if (Math.abs(dragDelta) < 10) {
+          // Click left third or right third
+          if (relX < 0.34) {
+            stepBy(-1);
+          } else if (relX > 0.66) {
+            stepBy(1);
+          } else {
+            // Snap gently back to current
+            animStartAngle = currentAngle;
+            animTargetAngle = -activeIdx * STEP_ANGLE;
+            animStartTime = performance.now();
+            isAnimating = true;
+          }
+        } else {
+          animStartAngle = currentAngle;
+          animTargetAngle = -activeIdx * STEP_ANGLE;
+          animStartTime = performance.now();
+          isAnimating = true;
+        }
+      }
+
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      // Keyboard Left/Right navigation
+      window.addEventListener('keydown', (e) => {
+        if (document.body.classList.contains('drawer-open')) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const secRect = document.getElementById('carousel-section').getBoundingClientRect();
+        const inView = secRect.top < window.innerHeight * 0.75 && secRect.bottom > window.innerHeight * 0.25;
+        if (!inView && document.activeElement !== stage) return;
+
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepBy(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepBy(-1);
+        }
+      });
+
+      // Responsive camera framing across desktop, tablet, mobile
+      function resizeCarousel() {
+        const w = stage.clientWidth || window.innerWidth;
+        const h = stage.clientHeight || 560;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / Math.max(1, h);
+
+        if (w < 540) {
+          camera.fov = 44;
+          camera.position.set(0, 86, 2560);
+        } else if (w < 900) {
+          camera.fov = 39;
+          camera.position.set(0, 80, 2380);
+        } else {
+          camera.fov = 34;
+          camera.position.set(0, 74, 2240);
+        }
+        camera.lookAt(0, -110, 0);
+        camera.updateProjectionMatrix();
+      }
+
+      resizeCarousel();
+      window.addEventListener('resize', resizeCarousel, { passive: true });
+
+      function animateCarousel(now) {
+        const t = now * 0.001;
+
+        if (isAnimating) {
+          const u = reducedMotion ? 1 : clamp((now - animStartTime) / SWITCH_DURATION, 0, 1);
+          currentAngle = lerp(animStartAngle, animTargetAngle, easeInOutCubic(u));
+          if (u >= 1) {
+            currentAngle = animTargetAngle;
+            isAnimating = false;
+          }
+        }
+
+        // Position all 6 bags along the 3D elliptical ring (rx 720, rz 1190, base y -266)
+        slots.forEach((slot) => {
+          const theta = slot.idx * STEP_ANGLE + currentAngle;
+          const x = Math.sin(theta) * RX;
+          const z = Math.cos(theta) * RZ;
+          const frontness = (z / RZ + 1) * 0.5; // 1 at front, 0 at back
+
+          const floatY = reducedMotion ? 0 : Math.sin(t * 1.45 + slot.idx * 1.2) * (4 + frontness * 6);
+          slot.holder.position.set(x, BASE_Y + floatY, z);
+
+          // Scale front bag slightly prouder for clear visual hierarchy
+          const s = lerp(0.74, 1.08, Math.pow(frontness, 1.25));
+          slot.holder.scale.setScalar(s);
+
+          // Face viewer smoothly with gentle ambient sway
+          const sway = reducedMotion ? 0 : Math.sin(t * 0.9 + slot.idx) * 0.07;
+          slot.bagContainer.rotation.y = -Math.sin(theta) * 0.24 + sway;
+          slot.cupContainer.rotation.y = -0.35 + sway * 1.5;
+        });
+
+        // Update 3-layer glowing Catmull-Rom orbit shader
+        if (!reducedMotion) {
+          orbitGroup.rotation.y = t * 0.22;
+          orbitGroup.rotation.z = Math.sin(t * 0.55) * 0.08;
+        }
+        orbitShaderUniforms.forEach((u) => {
+          u.uTime.value = reducedMotion ? 0 : t;
+        });
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animateCarousel);
+      }
+
+      requestAnimationFrame(animateCarousel);
+
+      return {
+        getActiveCoffee: () => COFFEES[activeIdx],
+        goToIndex
+      };
+    }
+
+    carouselApi = initCarousel();
+
+    /* =========================================================================
+       TOAST NOTIFICATIONS
+       ========================================================================= */
+    const toastContainer = document.getElementById('toastContainer');
+    function showToast(message) {
+      if (!toastContainer) return;
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.innerHTML = `<span class="toast-dot"></span><span></span>`;
+      el.querySelector('span:last-child').textContent = message;
+      toastContainer.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('is-visible'));
+      window.setTimeout(() => {
+        el.classList.remove('is-visible');
+        window.setTimeout(() => el.remove(), 320);
+      }, 2800);
+    }
+
+    /* =========================================================================
+       SHOPPING CART, PROMO CODES & WHATSAPP CHECKOUT
+       ========================================================================= */
+    const cartState = {
+      items: [], // { key, id, name, bagColor, weight, grind, unitPrice, qty }
+      promoCode: null
+    };
+
+    const cartDrawer = document.getElementById('cartDrawer');
+    const cartBackdrop = document.getElementById('cartBackdrop');
+    const cartOpenBtn = document.getElementById('cartOpenBtn');
+    const cartCloseBtn = document.getElementById('cartCloseBtn');
+    const cartBadge = document.getElementById('cartBadge');
+    const cartItemsEl = document.getElementById('cartItems');
+    const cartSubtotalEl = document.getElementById('cartSubtotal');
+    const cartDiscountRow = document.getElementById('cartDiscountRow');
+    const cartDiscountEl = document.getElementById('cartDiscount');
+    const cartShippingEl = document.getElementById('cartShipping');
+    const cartTotalEl = document.getElementById('cartTotal');
+    const promoForm = document.getElementById('promoForm');
+    const promoInput = document.getElementById('promoInput');
+    const promoApplied = document.getElementById('promoApplied');
+    const promoAppliedText = document.getElementById('promoAppliedText');
+    const promoRemoveBtn = document.getElementById('promoRemoveBtn');
+    const whatsappCheckoutBtn = document.getElementById('whatsappCheckoutBtn');
+
+    function openCart() {
+      cartDrawer.classList.add('is-open');
+      cartBackdrop.classList.add('is-open');
+      cartDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('drawer-open');
+    }
+
+    function closeCart() {
+      cartDrawer.classList.remove('is-open');
+      cartBackdrop.classList.remove('is-open');
+      cartDrawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('drawer-open');
+    }
+
+    cartOpenBtn.addEventListener('click', openCart);
+    cartCloseBtn.addEventListener('click', closeCart);
+    cartBackdrop.addEventListener('click', closeCart);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCart();
+        closeMobileNav();
+      }
+    });
+
+    function computeTotals() {
+      const subtotal = cartState.items.reduce((sum, it) => sum + it.unitPrice * it.qty, 0);
+      const rate = cartState.promoCode ? (PROMO_CODES[cartState.promoCode] || 0) : 0;
+      const discount = subtotal * rate;
+      const afterDiscount = Math.max(0, subtotal - discount);
+      const shipping = subtotal === 0 ? 0 : (afterDiscount >= 60 ? 0 : 6);
+      const total = afterDiscount + shipping;
+      return { subtotal, discount, shipping, total };
+    }
+
+    function addToCart(coffee, weight = '250g', grind = 'Whole Bean') {
+      const unitPrice = priceFor(coffee, weight);
+      const key = `${coffee.id}__${weight}__${grind}`;
+      const existing = cartState.items.find((it) => it.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cartState.items.push({
+          key,
+          id: coffee.id,
+          name: coffee.name,
+          bagColor: coffee.bagColor,
+          code: coffee.code,
+          weight,
+          grind,
+          unitPrice,
+          qty: 1
+        });
+      }
+      renderCart();
+      cartBadge.classList.remove('bump');
+      void cartBadge.offsetWidth;
+      cartBadge.classList.add('bump');
+      window.setTimeout(() => cartBadge.classList.remove('bump'), 280);
+      showToast(`Added ${coffee.name} (${weight}, ${grind})`);
+    }
+
+    function updateQty(key, delta) {
+      const idx = cartState.items.findIndex((it) => it.key === key);
+      if (idx === -1) return;
+      cartState.items[idx].qty += delta;
+      if (cartState.items[idx].qty <= 0) {
+        cartState.items.splice(idx, 1);
+      }
+      renderCart();
+    }
+
+    function removeItem(key) {
+      cartState.items = cartState.items.filter((it) => it.key !== key);
+      renderCart();
+    }
+
+    function renderCart() {
+      const totalCount = cartState.items.reduce((sum, it) => sum + it.qty, 0);
+      cartBadge.textContent = String(totalCount);
+
+      if (cartState.items.length === 0) {
+        cartItemsEl.innerHTML = `
+          <div class="cart-empty">
+            <h3>Your roast bag is empty</h3>
+            <p>Explore our six small-batch origins, roasted fresh to order.</p>
+            <button type="button" class="btn-secondary" id="emptyExploreBtn">Explore Origins</button>
+          </div>
+        `;
+        const exploreBtn = document.getElementById('emptyExploreBtn');
+        exploreBtn?.addEventListener('click', () => {
+          closeCart();
+          document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+        });
+      } else {
+        cartItemsEl.innerHTML = '';
+        cartState.items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'cart-item';
+          row.innerHTML = `
+            <div class="cart-item-swatch" style="background:${item.bagColor}">${item.code}</div>
+            <div class="cart-item-info">
+              <h4>${item.name}</h4>
+              <div class="cart-item-meta">${item.weight} &middot; ${item.grind}</div>
+              <div class="cart-item-controls">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-dec" aria-label="Decrease quantity">&minus;</button>
+                  <span>${item.qty}</span>
+                  <button type="button" class="qty-inc" aria-label="Increase quantity">+</button>
+                </div>
+                <button type="button" class="cart-remove">Remove</button>
+              </div>
+            </div>
+            <div class="cart-item-price">${formatMoney(item.unitPrice * item.qty)}</div>
+          `;
+          row.querySelector('.qty-dec').addEventListener('click', () => updateQty(item.key, -1));
+          row.querySelector('.qty-inc').addEventListener('click', () => updateQty(item.key, 1));
+          row.querySelector('.cart-remove').addEventListener('click', () => removeItem(item.key));
+          cartItemsEl.appendChild(row);
+        });
+      }
+
+      const { subtotal, discount, shipping, total } = computeTotals();
+      cartSubtotalEl.textContent = formatMoney(subtotal);
+
+      if (cartState.promoCode && discount > 0) {
+        promoApplied.hidden = false;
+        promoAppliedText.textContent = `${cartState.promoCode} — 10% off applied`;
+        cartDiscountRow.hidden = false;
+        cartDiscountEl.textContent = `-${formatMoney(discount)}`;
+      } else if (cartState.promoCode) {
+        promoApplied.hidden = false;
+        promoAppliedText.textContent = `${cartState.promoCode} — 10% off ready`;
+        cartDiscountRow.hidden = true;
+      } else {
+        promoApplied.hidden = true;
+        cartDiscountRow.hidden = true;
+      }
+
+      cartShippingEl.textContent = subtotal === 0 ? '$0.00' : (shipping === 0 ? 'Complimentary' : formatMoney(shipping));
+      cartTotalEl.textContent = formatMoney(total);
+      whatsappCheckoutBtn.disabled = cartState.items.length === 0;
+    }
+
+    promoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = promoInput.value.trim().toUpperCase();
+      if (!raw) {
+        showToast('Enter a promo code such as EMBER10');
+        return;
+      }
+      if (PROMO_CODES[raw]) {
+        cartState.promoCode = raw;
+        promoInput.value = '';
+        renderCart();
+        showToast(`Promo ${raw} applied — 10% off`);
+      } else {
+        showToast(`Code "${raw}" is not valid. Try EMBER10.`);
+      }
+    });
+
+    promoRemoveBtn.addEventListener('click', () => {
+      cartState.promoCode = null;
+      renderCart();
+      showToast('Promo code removed');
+    });
+
+    whatsappCheckoutBtn.addEventListener('click', () => {
+      if (cartState.items.length === 0) return;
+      const { subtotal, discount, shipping, total } = computeTotals();
+      const lines = [
+        'Hello OAT & EMBER, I would like to place a specialty coffee order:',
+        ''
+      ];
+      cartState.items.forEach((item, idx) => {
+        lines.push(
+          `${idx + 1}. ${item.name} — ${item.weight} | ${item.grind} × ${item.qty} (${formatMoney(item.unitPrice * item.qty)})`
+        );
+      });
+      lines.push('');
+      lines.push(`Subtotal: ${formatMoney(subtotal)}`);
+      if (cartState.promoCode && discount > 0) {
+        lines.push(`Promo (${cartState.promoCode}): -${formatMoney(discount)}`);
+      }
+      lines.push(`Shipping: ${shipping === 0 ? 'Complimentary' : formatMoney(shipping)}`);
+      lines.push(`Total: ${formatMoney(total)}`);
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast('Opening WhatsApp order summary');
+    });
+
+    renderCart();
+
+    // Wire Section 2 Carousel CTAs
+    document.getElementById('carouselAddBtn').addEventListener('click', () => {
+      const coffee = carouselApi?.getActiveCoffee() || COFFEES[2];
+      addToCart(coffee, '250g', 'Whole Bean');
+    });
+
+    document.getElementById('tasteSpiralBtn').addEventListener('click', () => {
+      const coffee = carouselApi?.getActiveCoffee() || COFFEES[2];
+      setActiveFilter('all');
+      const card = document.querySelector(`.product-card[data-coffee-id="${coffee.id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.querySelectorAll('.product-card.is-highlighted').forEach((el) => el.classList.remove('is-highlighted'));
+        card.classList.add('is-highlighted');
+        window.setTimeout(() => card.classList.remove('is-highlighted'), 2200);
+      } else {
+        document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+
+    /* =========================================================================
+       INTERACTIVE COFFEE CATALOG (#products)
+       ========================================================================= */
+    const productGrid = document.getElementById('productGrid');
+    const filterTabs = document.getElementById('filterTabs');
+    let activeFilter = 'all';
+
+    // Track per-card selections so switching filters preserves choices
+    const cardSelections = Object.fromEntries(
+      COFFEES.map((c) => [c.id, { weight: '250g', grind: 'Whole Bean' }])
+    );
+
+    function renderCatalog() {
+      const filtered = activeFilter === 'all'
+        ? COFFEES
+        : COFFEES.filter((c) => c.category === activeFilter);
+
+      productGrid.innerHTML = '';
+
+      filtered.forEach((coffee) => {
+        const sel = cardSelections[coffee.id];
+        const card = document.createElement('article');
+        card.className = 'product-card';
+        card.dataset.coffeeId = coffee.id;
+
+        const barsHtml = Array.from({ length: 5 }, (_, i) =>
+          `<span class="roast-bar ${i < coffee.roastLevel ? 'is-filled' : ''}"></span>`
+        ).join('');
+
+        const weightsHtml = Object.keys(WEIGHT_MULTIPLIERS).map((w) =>
+          `<button type="button" class="weight-pill ${sel.weight === w ? 'is-active' : ''}" data-weight="${w}">${w}</button>`
+        ).join('');
+
+        const grindsHtml = GRIND_OPTIONS.map((g) =>
+          `<option value="${g}" ${sel.grind === g ? 'selected' : ''}>${g}</option>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="product-visual">
+            <span class="product-cat-tag">${coffee.category}</span>
+            <div class="product-bag-art" style="background: linear-gradient(155deg, ${coffee.bagColor} 0%, #1F150F 100%)">
+              <div class="bag-brand-mini">OAT &amp; EMBER</div>
+              <div class="bag-label-box">
+                <strong>${coffee.name}</strong>
+                <span>${coffee.country} &middot; ${coffee.altitude}</span>
+              </div>
+              <div class="bag-foot-mini">
+                <span>${coffee.code}</span>
+                <span>${coffee.process}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="product-top">
+            <div>
+              <h3 class="product-name">${coffee.name}</h3>
+              <p class="product-origin-sub">${coffee.country} &middot; ${coffee.altitude} &middot; ${coffee.process}</p>
+            </div>
+            <div class="product-price" data-price-display>$${priceFor(coffee, sel.weight)}</div>
+          </div>
+
+          <p class="product-notes">${coffee.notes}</p>
+
+          <div class="roast-meter">
+            <span class="roast-label">Roast &middot; ${coffee.roastName}</span>
+            <div class="roast-bars" aria-label="Roast level ${coffee.roastLevel} out of 5">${barsHtml}</div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">Weight</span>
+            <div class="weight-pills">${weightsHtml}</div>
+          </div>
+
+          <div class="option-group">
+            <label class="option-label" for="grind-${coffee.id}">Grind</label>
+            <select class="grind-select" id="grind-${coffee.id}">${grindsHtml}</select>
+          </div>
+
+          <button type="button" class="product-add-btn">Add to Cart &mdash; $${priceFor(coffee, sel.weight)}</button>
+        `;
+
+        const priceDisplay = card.querySelector('[data-price-display]');
+        const addBtn = card.querySelector('.product-add-btn');
+        const grindSelect = card.querySelector('.grind-select');
+
+        card.querySelectorAll('.weight-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            sel.weight = pill.dataset.weight;
+            card.querySelectorAll('.weight-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+            const newPrice = priceFor(coffee, sel.weight);
+            priceDisplay.textContent = `$${newPrice}`;
+            addBtn.textContent = `Add to Cart — $${newPrice}`;
+          });
+        });
+
+        grindSelect.addEventListener('change', () => {
+          sel.grind = grindSelect.value;
+        });
+
+        addBtn.addEventListener('click', () => {
+          addToCart(coffee, sel.weight, sel.grind);
+        });
+
+        productGrid.appendChild(card);
+      });
+    }
+
+    function setActiveFilter(filter) {
+      activeFilter = filter;
+      filterTabs.querySelectorAll('.filter-tab').forEach((tab) => {
+        const isAct = tab.dataset.filter === filter;
+        tab.classList.toggle('is-active', isAct);
+        tab.setAttribute('aria-selected', String(isAct));
+      });
+      renderCatalog();
+    }
+
+    filterTabs.querySelectorAll('.filter-tab').forEach((tab) => {
+      tab.addEventListener('click', () => setActiveFilter(tab.dataset.filter));
+    });
+
+    renderCatalog();
+
+    /* =========================================================================
+       MOBILE NAVIGATION DRAWER
+       ========================================================================= */
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileNav = document.getElementById('mobileNav');
+    const mobileNavClose = document.getElementById('mobileNavClose');
+
+    function openMobileNav() {
+      mobileNav.classList.add('is-open');
+      mobileNav.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('drawer-open');
+    }
+
+    function closeMobileNav() {
+      mobileNav.classList.remove('is-open');
+      mobileNav.setAttribute('aria-hidden', 'true');
+      if (!cartDrawer.classList.contains('is-open')) {
+        document.body.classList.remove('drawer-open');
+      }
+    }
+
+    mobileMenuBtn.addEventListener('click', openMobileNav);
+    mobileNavClose.addEventListener('click', closeMobileNav);
+    mobileNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMobileNav));
+  </script>
+</body>
+</html>
