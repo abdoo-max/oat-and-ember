@@ -515,12 +515,13 @@
 
     #pourVideo {
       position: fixed;
-      width: 2px;
-      height: 2px;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
       opacity: 0.001;
       pointer-events: none;
-      top: -9999px;
-      left: -9999px;
+      z-index: -1;
     }
 
     /* ==================== SECTION 2: 3D RING CAROUSEL ==================== */
@@ -1793,6 +1794,7 @@
     id="pourVideo"
     muted
     playsinline
+    webkit-playsinline
     preload="auto"
     crossorigin="anonymous"
     src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_061652_a83848ad-f985-4d9f-a404-dc7ef760ee03.mp4"
@@ -2587,37 +2589,94 @@
       let videoReady = false;
       let hasVideoFrame = false; // One-way latch: startStill is permanently retired once true
       let hasValidTex = false;
+      let needsUpload = false;
       let lastUploadedVideoTime = -1;
       let lastSrcW = 1920;
       let lastSrcH = 1080;
       let videoDuration = 5.0;
       let currentFilmTime = 0.01;
-      let lastSeekTime = -1;
       let seeking = false;
       let seekStartedAt = 0;
       let lastTick = performance.now();
+      let decoderPrimed = false;
 
-      video.addEventListener('loadedmetadata', () => {
+      const mp4SourceUrl = video.currentSrc || video.getAttribute('src');
+
+      function markVideoReady() {
         if (Number.isFinite(video.duration) && video.duration > 0.2) {
           videoDuration = video.duration;
         }
-      });
-
-      video.addEventListener('loadeddata', () => {
-        videoReady = true;
-        try {
-          video.pause();
-          video.currentTime = 0.01;
-        } catch (_) {
-          // Ignore browsers disallowing programmatic seek before gesture
+        if (video.readyState >= 2) {
+          videoReady = true;
+          needsUpload = true;
         }
+      }
+
+      // Prime hardware video decoder gently (unlocks seeking on iOS Safari & Chrome Mobile)
+      function primeVideoDecoder() {
+        if (decoderPrimed || !video) return;
+        decoderPrimed = true;
+        try {
+          video.muted = true;
+          const p = video.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              video.pause();
+              markVideoReady();
+            }).catch(() => {
+              decoderPrimed = false; // Retry on next user gesture
+            });
+          } else {
+            video.pause();
+            markVideoReady();
+          }
+        } catch (_) {
+          decoderPrimed = false;
+        }
+      }
+
+      video.addEventListener('loadedmetadata', markVideoReady);
+      video.addEventListener('loadeddata', markVideoReady);
+      video.addEventListener('canplay', markVideoReady);
+      video.addEventListener('canplaythrough', markVideoReady);
+
+      if (video.readyState >= 1) {
+        markVideoReady();
+      }
+      primeVideoDecoder();
+
+      ['pointerdown', 'touchstart', 'wheel'].forEach((evt) => {
+        window.addEventListener(evt, primeVideoDecoder, { passive: true, once: true });
       });
 
-      video.addEventListener('seeked', () => {
-        seeking = false;
-      });
-
-      video.load();
+      // Background-buffer the 7.2MB MP4 into a local Blob URL so every scroll seek runs in RAM (<4ms)
+      if (mp4SourceUrl && typeof fetch === 'function' && !reducedMotion) {
+        fetch(mp4SourceUrl, { mode: 'cors', credentials: 'omit' })
+          .then((res) => (res.ok ? res.blob() : null))
+          .then((blob) => {
+            if (!blob || blob.size < 100000) return;
+            const blobUrl = URL.createObjectURL(blob);
+            const resumeTime = clamp(currentFilmTime, 0.01, Math.max(0.05, videoDuration - 0.05));
+            const onBlobLoaded = () => {
+              video.removeEventListener('loadeddata', onBlobLoaded);
+              markVideoReady();
+              try {
+                video.pause();
+                video.currentTime = resumeTime;
+                seeking = true;
+                seekStartedAt = performance.now();
+              } catch (_) {
+                seeking = false;
+              }
+            };
+            video.addEventListener('loadeddata', onBlobLoaded);
+            video.src = blobUrl;
+            video.load();
+          })
+          .catch(() => {
+            // Keep streaming directly from CloudFront URL if Blob fetch is unavailable
+          });
+      }
 
       const gl = filmCanvas.getContext('webgl', {
         alpha: true,
@@ -2838,6 +2897,33 @@
       window.addEventListener('scroll', updateScrollTarget, { passive: true });
       updateScrollTarget();
 
+      function uploadVideoFrame() {
+        if (!gl || !program || !tex) return false;
+        if (video.seeking || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+          return false;
+        }
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        try {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+          lastSrcW = video.videoWidth;
+          lastSrcH = video.videoHeight;
+          lastUploadedVideoTime = video.currentTime;
+          hasVideoFrame = true;
+          hasValidTex = true;
+          needsUpload = false;
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // Immediately capture each freshly decoded frame the instant a seek completes
+      video.addEventListener('seeked', () => {
+        seeking = false;
+        needsUpload = true;
+        uploadVideoFrame();
+      });
+
       function tickFilm(now) {
         const dt = clamp((now - lastTick) / 1000, 0.001, 0.045);
         lastTick = now;
@@ -2847,54 +2933,23 @@
         const smoothAlpha = 1 - Math.exp(-9.0 * dt);
         smoothP = reducedMotion ? targetP : lerp(smoothP, targetP, smoothAlpha);
 
-        const targetFilmTime = clamp(smoothP * 0.94, 0.005, 0.985) * videoDuration;
+        const targetFilmTime = clamp(smoothP * 0.985, 0.005, 0.992) * videoDuration;
         currentFilmTime = reducedMotion ? targetFilmTime : lerp(currentFilmTime, targetFilmTime, 1 - Math.exp(-12.0 * dt));
 
         const rect = heroTrack.getBoundingClientRect();
         const heroVisible = rect.bottom > -40 && rect.top < window.innerHeight + 40;
 
         if (heroVisible) {
-          if (seeking && now - seekStartedAt > 240) {
+          if (seeking && now - seekStartedAt > 260) {
             seeking = false;
           }
 
-          if (videoReady && !reducedMotion) {
-            if (!seeking && !video.seeking && Math.abs(currentFilmTime - lastSeekTime) > 0.016) {
-              try {
-                seeking = true;
-                seekStartedAt = now;
-                video.currentTime = currentFilmTime;
-                lastSeekTime = currentFilmTime;
-              } catch (_) {
-                seeking = false;
-              }
-            }
-          }
-
-          // Pass 1: Keep last valid video frame in GPU `tex` during seeks;
-          // NEVER revert to startStill once hasVideoFrame === true.
+          // STEP A (FIRST): Upload decoded video frame BEFORE issuing any new seek!
+          // Once hasVideoFrame === true, startStill is NEVER drawn again.
           if (gl && program) {
-            const canUploadVideo =
-              videoReady &&
-              !video.seeking &&
-              video.readyState >= 2 &&
-              video.videoWidth > 0 &&
-              video.videoHeight > 0;
-
-            if (canUploadVideo) {
-              // Avoid redundant GPU upload when video time hasn't changed and we already uploaded
-              if (!hasVideoFrame || Math.abs(video.currentTime - lastUploadedVideoTime) > 0.004) {
-                gl.bindTexture(gl.TEXTURE_2D, tex);
-                try {
-                  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-                  lastSrcW = video.videoWidth;
-                  lastSrcH = video.videoHeight;
-                  lastUploadedVideoTime = video.currentTime;
-                  hasVideoFrame = true;
-                  hasValidTex = true;
-                } catch (_) {
-                  // Keep previously uploaded valid GPU frame untouched
-                }
+            if (videoReady && !video.seeking && video.readyState >= 2) {
+              if (!hasVideoFrame || needsUpload || Math.abs(video.currentTime - lastUploadedVideoTime) > 0.003) {
+                uploadVideoFrame();
               }
             } else if (!hasVideoFrame && stillReady && !stillUploaded) {
               gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2909,6 +2964,7 @@
               }
             }
 
+            // STEP B (SECOND): Draw WebGL chroma-keyed frame + copy top band to #streamCanvas
             if (hasValidTex) {
               const viewAspect = vw / Math.max(1, vh);
               const srcAspect = lastSrcW / Math.max(1, lastSrcH);
@@ -2921,7 +2977,7 @@
                 scaleX = srcAspect / viewAspect;
               }
 
-              const diveZoom = 1 + smoothstep(0.84, 1.0, smoothP) * 0.36;
+              const diveZoom = 1 + smoothstep(0.84, 1.0, smoothP) * 0.42;
 
               gl.bindTexture(gl.TEXTURE_2D, tex);
               gl.uniform2f(uScaleLoc, scaleX, scaleY);
@@ -2930,10 +2986,9 @@
               gl.clear(gl.COLOR_BUFFER_BIT);
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-              // Pass 2: Copy top 112px band onto #streamCanvas (z-index: 21) above navbar
               if (streamCtx) {
                 streamCtx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
-                const streamVis = 1 - smoothstep(0.74, 0.92, smoothP);
+                const streamVis = 1 - smoothstep(0.76, 0.94, smoothP);
                 streamCanvas.style.opacity = streamVis.toFixed(3);
                 if (streamVis > 0.01) {
                   streamCtx.drawImage(
@@ -2942,6 +2997,19 @@
                     0, 0, streamCanvas.width, streamCanvas.height
                   );
                 }
+              }
+            }
+          }
+
+          // STEP C (LAST): Issue next seek ONLY after current frame was uploaded & rendered
+          if (videoReady && !reducedMotion && !seeking && !video.seeking) {
+            if (Math.abs(currentFilmTime - video.currentTime) > 0.018) {
+              try {
+                seeking = true;
+                seekStartedAt = now;
+                video.currentTime = currentFilmTime;
+              } catch (_) {
+                seeking = false;
               }
             }
           }
@@ -2955,7 +3023,7 @@
 
           const cremaY = lerp(4, -8, smoothP);
           const cremaScale = lerp(0.96, 1.12, smoothP);
-          const cremaAlpha = 1 - smoothstep(0.78, 0.96, smoothP);
+          const cremaAlpha = 1 - smoothstep(0.82, 0.97, smoothP);
           heroCremaOutline.style.transform = `translate3d(0, ${cremaY.toFixed(2)}vh, 0) scale(${cremaScale.toFixed(3)})`;
           heroCremaOutline.style.opacity = cremaAlpha.toFixed(3);
 
@@ -2963,11 +3031,11 @@
 
           drawSpokeTags(smoothP, timeSec);
 
-          // Dive & Circle Reveal into Section 2
-          const revealP = smoothstep(0.85, 0.995, smoothP);
+          // Tight Dive & Circle Reveal right at Section 2 entry (keeps cup/vortex alive without empty void)
+          const revealP = smoothstep(0.92, 0.998, smoothP);
           if (revealP > 0.002 && !reducedMotion) {
-            diveReveal.style.opacity = Math.min(1, revealP * 1.4).toFixed(3);
-            diveReveal.style.clipPath = `circle(${(revealP * 118).toFixed(2)}% at 50% 50%)`;
+            diveReveal.style.opacity = Math.min(0.72, revealP * 0.85).toFixed(3);
+            diveReveal.style.clipPath = `circle(${(revealP * 115).toFixed(2)}% at 50% 50%)`;
           } else {
             diveReveal.style.opacity = '0';
             diveReveal.style.clipPath = 'circle(0% at 50% 50%)';
